@@ -4,6 +4,7 @@ import { usePrevious } from '@wordpress/compose';
 import { useEntityProp } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
+import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { differenceWith } from 'lodash';
@@ -102,7 +103,7 @@ function RemoveBlockWithSavedMeta() {
 						.filter((control) => control.save_in_meta === 'true')
 						.map((control) => ({
 							metaName: control.save_in_meta_name || control.name,
-							label: control.label,
+							label: decodeEntities(control.label),
 							default: control.default,
 							checked: false,
 						}))
@@ -120,6 +121,9 @@ function RemoveBlockWithSavedMeta() {
 					const metaValue = meta[m.metaName];
 
 					return (
+						!window.lazyblocksFieldGroupKeys?.includes(
+							m.metaName
+						) &&
 						metaValue !== m.default &&
 						metaValue !== undefined &&
 						metaValue !== null &&

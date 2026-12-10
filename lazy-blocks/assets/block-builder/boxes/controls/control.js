@@ -17,26 +17,24 @@ import { useCopyToClipboard } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
+import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
+import { create, getTextContent } from '@wordpress/rich-text';
 /**
  * External dependencies.
  */
 import classnames from 'classnames/dedupe';
 import { merge } from 'lodash';
-
 /**
  * Internal dependencies.
  */
+import BaseControl from '../../../components/base-control';
+import RenderControls from '../../../components/render-controls';
+import { moreVertical } from '../../../components/wordpress-icons';
 import getControlTypeData from '../../../utils/get-control-type-data';
 import { getLabelUpdate } from './control-types';
 
 const { navigator } = window;
-
-const moreIcon = (
-	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<Path d="M13 19h-2v-2h2v2zm0-6h-2v-2h2v2zm0-6h-2V5h2v2z" />
-	</SVG>
-);
 
 const copyIcon = (
 	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -77,6 +75,7 @@ function CopyName({ name }) {
 		<button
 			ref={ref}
 			type="button"
+			title={name}
 			className={classnames(
 				'lzb-block-builder-controls-item-name',
 				copied ? 'is-copied' : ''
@@ -118,18 +117,73 @@ function focusSiblingControl(label, direction) {
 
 	if (next) {
 		next.click();
-		// The Control tab focuses the label field of the selected control on
-		// mount, keep the focus in the list instead.
-		setTimeout(() => next.focus());
+		setTimeout(() => {
+			if (label === label.ownerDocument.activeElement) next.focus();
+		});
 	}
 }
 
 export default function Control(props) {
-	const { data, id, addControl, removeControl, updateData, controls } = props;
+	const { id } = props;
+	const isSelected = useSelect(
+		(select) =>
+			select('lazy-blocks/block-data').getSelectedControlId() === id,
+		[id]
+	);
+	const { selectControl } = useDispatch('lazy-blocks/block-data');
+	return (
+		<ControlItem
+			{...props}
+			isSelected={isSelected}
+			selectControl={selectControl}
+		/>
+	);
+}
+
+export function RenderedControlPreview({ control, ...props }) {
+	return (
+		<RenderControls
+			{...props}
+			controlFallback={(label) => (
+				<BaseControl
+					label={
+						control.label ? (
+							label
+						) : (
+							<>
+								{control.name ||
+									getControlTypeData(control.type).label}
+								{label}
+							</>
+						)
+					}
+				/>
+			)}
+		/>
+	);
+}
+
+export function ControlItem(props) {
+	const {
+		data,
+		id,
+		addControl,
+		removeControl,
+		getRemovalFocus,
+		updateData,
+		controls,
+		preview,
+		onSelect,
+		isSelected,
+		selectControl,
+		renderMenu,
+		showName,
+	} = props;
 
 	const {
 		attributes,
 		listeners,
+		setActivatorNodeRef,
 		setNodeRef,
 		transform,
 		transition,
@@ -145,22 +199,51 @@ export default function Control(props) {
 	};
 
 	const [isRenaming, setIsRenaming] = useState(false);
+	const menuButton = useRef(null);
 
-	const { isSelected } = useSelect(
-		(select) => {
-			const { getSelectedControlId } = select('lazy-blocks/block-data');
+	function selectItem(event) {
+		const target =
+			event.currentTarget.querySelector(
+				'.lzb-block-builder-controls-item-label'
+			) || event.currentTarget;
+		onSelect?.(id, target);
+		selectControl?.(id);
+	}
 
-			return {
-				isSelected: id === getSelectedControlId(),
-			};
-		},
-		[id]
-	);
+	function confirmRemoval(onClose) {
+		onClose();
+		if (
+			!window.confirm(
+				__('Do you really want to remove control?', 'lazy-blocks')
+			)
+		) {
+			menuButton.current?.focus();
+			return;
+		}
 
-	const { selectControl } = useDispatch('lazy-blocks/block-data');
+		const row = menuButton.current?.closest(
+			'.lzb-block-builder-controls-item-wrap'
+		);
+		const list = row?.closest('.lzb-block-builder-controls');
+		const sibling = row?.nextElementSibling || row?.previousElementSibling;
+		removeControl();
+		requestAnimationFrame(() => {
+			const target =
+				(sibling?.isConnected &&
+					sibling.querySelector(
+						'.lzb-block-builder-controls-item-label'
+					)) ||
+				(list?.isConnected &&
+					list.querySelector(
+						'.lzb-block-builder-inspector-appender, .lzb-block-builder-controls-item-appender'
+					)) ||
+				getRemovalFocus?.();
+			target?.focus();
+		});
+	}
 
 	const {
-		label,
+		label: storedLabel,
 		name,
 		placeholder,
 		alongside_text,
@@ -170,14 +253,19 @@ export default function Control(props) {
 		required,
 	} = data;
 
+	const label = decodeEntities(storedLabel || '');
 	const controlTypeData = getControlTypeData(type);
+	const controlLabel =
+		(storedLabel && getTextContent(create({ html: storedLabel })).trim()) ||
+		name ||
+		controlTypeData.label;
 
 	let controlName = name;
 	if (save_in_meta === 'true') {
 		controlName = save_in_meta_name || name;
 	}
 
-	if (!controlTypeData.restrictions.name_settings) {
+	if (!showName && !controlTypeData.restrictions.name_settings) {
 		controlName = '';
 	}
 
@@ -200,18 +288,27 @@ export default function Control(props) {
 	let controlsItemAttributes = {
 		className: classnames(
 			'lzb-block-builder-controls-item',
+			preview ? 'lzb-block-builder-controls-item-preview' : '',
 			controlTypeData.name === 'undefined'
 				? 'lzb-block-builder-controls-item-undefined'
 				: '',
 			isSelected ? 'lzb-block-builder-controls-item-selected' : '',
 			isDragging ? 'lzb-block-builder-controls-item-dragging' : ''
 		),
-		onClick: () => {
-			selectControl(id);
+		onClick: (event) => {
+			if (
+				event.currentTarget.contains(event.target) &&
+				!event.target.closest(
+					'.lzb-block-builder-controls-item-buttons, .lzb-block-builder-controls-item-handler, .lzb-block-builder-controls-item-preview > .lzb-block-builder-controls-item-name'
+				)
+			) {
+				selectItem(event);
+			}
 		},
 		role: 'none',
 		'data-control-type': data.type,
 		'data-control-name': data.name,
+		'data-control-id': id,
 		'data-control-label': data.type,
 		ref: setNodeRef,
 		style,
@@ -231,14 +328,30 @@ export default function Control(props) {
 	let controlsItem = (
 		<div {...controlsItemAttributes}>
 			<div className="lzb-block-builder-controls-item-icon">
-				{/* eslint-disable-next-line react/no-danger */}
-				<span
-					dangerouslySetInnerHTML={{ __html: controlTypeData.icon }}
-				/>
-				<span
+				{!preview ? (
+					<span
+						dangerouslySetInnerHTML={{
+							__html: controlTypeData.icon,
+						}}
+					/>
+				) : null}
+				<button
+					type="button"
 					className="lzb-block-builder-controls-item-handler"
+					ref={setActivatorNodeRef}
+					aria-label={sprintf(
+						// translators: %s: control label or key.
+						__('Reorder %s', 'lazy-blocks'),
+						showName && controlName ? controlName : controlLabel
+					)}
 					{...attributes}
 					{...listeners}
+					onKeyDown={(event) => {
+						if (isDragging && event.key === 'Escape') {
+							event.preventDefault();
+						}
+						listeners?.onKeyDown?.(event);
+					}}
 				>
 					<svg
 						width="24"
@@ -272,9 +385,42 @@ export default function Control(props) {
 							fill="currentColor"
 						/>
 					</svg>
-				</span>
+				</button>
 			</div>
-			{isRenaming ? (
+			{preview ? (
+				<div className="lzb-block-builder-inspector-field">
+					<div
+						ref={(node) => {
+							if (node) node.inert = true;
+						}}
+						aria-hidden="true"
+					>
+						{preview}
+					</div>
+					<button
+						type="button"
+						className="lzb-block-builder-controls-item-label"
+						aria-description={showName ? controlName : undefined}
+						aria-label={sprintf(
+							// translators: %s: control label.
+							__('Edit %s', 'lazy-blocks'),
+							controlLabel
+						)}
+						onKeyDown={(event) => {
+							if (
+								event.key === 'ArrowDown' ||
+								event.key === 'ArrowUp'
+							) {
+								event.preventDefault();
+								focusSiblingControl(
+									event.currentTarget,
+									event.key === 'ArrowDown' ? 1 : -1
+								);
+							}
+						}}
+					/>
+				</div>
+			) : isRenaming ? (
 				<input
 					type="text"
 					className="lzb-block-builder-controls-item-rename"
@@ -284,7 +430,10 @@ export default function Control(props) {
 					autoFocus
 					onFocus={(e) => e.target.select()}
 					onBlur={(e) => {
-						if (!e.target.dataset.cancel) {
+						if (
+							!e.target.dataset.cancel &&
+							e.target.value !== label
+						) {
 							updateData(
 								getLabelUpdate(id, data, e.target.value)
 							);
@@ -312,7 +461,7 @@ export default function Control(props) {
 					onKeyDown={(e) => {
 						if (e.key === 'Enter' || e.key === ' ') {
 							e.preventDefault();
-							selectControl(id);
+							selectItem(e);
 						} else if (
 							e.key === 'ArrowDown' ||
 							e.key === 'ArrowUp'
@@ -348,69 +497,61 @@ export default function Control(props) {
 					)}
 				</div>
 			)}
-			{controlName && !isRenaming ? (
+			{controlName && !isRenaming && (!preview || showName) ? (
 				<CopyName name={controlName} />
 			) : null}
 			<div className="lzb-block-builder-controls-item-buttons">
 				<DropdownMenu
-					icon={moreIcon}
+					icon={moreVertical}
 					label={__('Control actions', 'lazy-blocks')}
-					toggleProps={{ size: 'small' }}
+					toggleProps={{ size: 'small', ref: menuButton }}
 					popoverProps={{ placement: 'bottom-end' }}
 				>
 					{({ onClose }) => (
 						<>
-							<MenuGroup>
-								{!isUseOnce && (
+							{renderMenu ? (
+								renderMenu(onClose)
+							) : (
+								<MenuGroup>
+									{!isUseOnce && (
+										<MenuItem
+											onClick={() => {
+												const newData = merge({}, data);
+
+												newData.label += ` ${__('(copy)', 'lazy-blocks')}`;
+												newData.name += '-copy';
+
+												addControl(newData, id);
+												onClose();
+											}}
+										>
+											{__('Duplicate', 'lazy-blocks')}
+										</MenuItem>
+									)}
+									{!data.child_of && controlName && (
+										<MenuItem
+											onClick={() => {
+												navigator.clipboard.writeText(
+													controlName
+												);
+												onClose();
+											}}
+										>
+											{__('Copy name', 'lazy-blocks')}
+										</MenuItem>
+									)}
+								</MenuGroup>
+							)}
+							{removeControl && (
+								<MenuGroup>
 									<MenuItem
-										onClick={() => {
-											const newData = merge({}, data);
-
-											newData.label += ` ${__('(copy)', 'lazy-blocks')}`;
-											newData.name += '-copy';
-
-											addControl(newData, id);
-											onClose();
-										}}
+										isDestructive
+										onClick={() => confirmRemoval(onClose)}
 									>
-										{__('Duplicate', 'lazy-blocks')}
+										{__('Remove', 'lazy-blocks')}
 									</MenuItem>
-								)}
-								{!data.child_of && controlName && (
-									<MenuItem
-										onClick={() => {
-											navigator.clipboard.writeText(
-												controlName
-											);
-											onClose();
-										}}
-									>
-										{__('Copy name', 'lazy-blocks')}
-									</MenuItem>
-								)}
-							</MenuGroup>
-							<MenuGroup>
-								<MenuItem
-									isDestructive
-									onClick={() => {
-										onClose();
-
-										if (
-											// eslint-disable-next-line no-alert
-											window.confirm(
-												__(
-													'Do you really want to remove control?',
-													'lazy-blocks'
-												)
-											)
-										) {
-											removeControl();
-										}
-									}}
-								>
-									{__('Remove', 'lazy-blocks')}
-								</MenuItem>
-							</MenuGroup>
+								</MenuGroup>
+							)}
 						</>
 					)}
 				</DropdownMenu>

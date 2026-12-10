@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * LazyBlocks_Tools class. Class to work with LazyBlocks CPT.
  */
 class LazyBlocks_Tools {
+	const FIELD_GROUP_IMPORT_PATH = 'edit.php?post_type=lazyblocks&page=lazyblocks_tools#lzb-import-field-group';
+
 	/**
 	 * Admin notices
 	 *
@@ -21,9 +23,33 @@ class LazyBlocks_Tools {
 	private $notices = array();
 
 	/**
-	 * LazyBlocks_Tools constructor.
+	 * Destination carried through the import result.
+	 *
+	 * @var string
 	 */
-	public function __construct() {
+	private $import_destination = 'site';
+
+	/**
+	 * Field group transfer service.
+	 *
+	 * @var LazyBlocks_Field_Group_Admin
+	 */
+	private $field_groups;
+
+	/**
+	 * Error shown beside the field group file picker.
+	 *
+	 * @var string
+	 */
+	private $field_group_import_error = '';
+
+	/**
+	 * LazyBlocks_Tools constructor.
+	 *
+	 * @param LazyBlocks_Field_Group_Admin $field_groups Field group transfer service.
+	 */
+	public function __construct( $field_groups ) {
+		$this->field_groups = $field_groups;
 		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
 
 		// activate/deactivate block on get request.
@@ -50,12 +76,19 @@ class LazyBlocks_Tools {
 			'edit.php?post_type=lazyblocks',
 			esc_html__( 'Export / Import', 'lazy-blocks' ),
 			esc_html__( 'Export / Import', 'lazy-blocks' ),
-			'manage_options',
+			current_user_can( 'manage_options' ) ? 'manage_options' : 'edit_lazyblocks',
 			'lazyblocks_tools',
 			array( $this, 'render_tools_page' )
 		);
 
-		add_action( 'load-' . $page, array( $this, 'import_json' ) );
+		if ( $page ) {
+			if ( current_user_can( 'manage_options' ) ) {
+				add_action( 'load-' . $page, array( $this, 'import_json' ) );
+			}
+			if ( current_user_can( 'edit_lazyblocks' ) ) {
+				add_action( 'load-' . $page, array( $this, 'import_field_group' ) );
+			}
+		}
 	}
 
 	/**
@@ -164,14 +197,10 @@ class LazyBlocks_Tools {
 						}
 					}
 				}
-
-				// Remove `edit_url`.
-				if ( isset( $block['edit_url'] ) ) {
-					unset( $block['edit_url'] );
-				}
 			}
 		}
 
+		unset( $block['edit_url'] );
 		return $block;
 	}
 
@@ -209,7 +238,12 @@ class LazyBlocks_Tools {
 	 * @return string
 	 */
 	public function get_block_php_string_code( $block ) {
-		$block = $this->clean_block_to_export( $block );
+		$file_backed = ! empty( $block['file_backed'] );
+		if ( $file_backed ) {
+			unset( $block['file_backed'], $block['id'], $block['edit_url'] );
+		} else {
+			$block = $this->clean_block_to_export( $block );
+		}
 
 		$result = '';
 
@@ -218,7 +252,35 @@ class LazyBlocks_Tools {
 		$result .= var_export( $block, true );
 		$result .= " );\n";
 
-		return $this->clean_php_string_code( $result );
+		return $result;
+	}
+
+	/**
+	 * Convert a portable bundle to a block definition with inline sources.
+	 *
+	 * @param string $slug Full block name.
+	 * @return array|WP_Error
+	 */
+	private function get_file_export_block( $slug ) {
+		$files   = lazyblocks()->file_blocks();
+		$package = $files->get_bundle_export_package( $slug );
+		if ( is_wp_error( $package ) ) {
+			return $package;
+		}
+
+		$data = $files->get_editor_data( $package['definition'], $package['files'] );
+		$meta = array( 'lazyblocks_file_backed' => true );
+		foreach ( $data as $key => $value ) {
+			$meta[ 'lazyblocks_' . $key ] = $value;
+		}
+		$block                = lazyblocks()->blocks()->marshal_block_data( $meta );
+		$block['id']          = 0;
+		$block['slug']        = $slug;
+		$block['title']       = $data['title'];
+		$block['controls']    = $data['controls'];
+		$block['file_backed'] = true;
+		unset( $block['edit_url'] );
+		return $block;
 	}
 
 	/**
@@ -248,23 +310,95 @@ class LazyBlocks_Tools {
 			return;
 		}
 
+		$data = array();
+		if ( current_user_can( 'manage_options' ) ) {
+			$data = $this->block_tools_data();
+		}
+		if ( current_user_can( 'edit_lazyblocks' ) ) {
+			$data['field_group_nonce']         = wp_create_nonce( 'lzb-field-group-import' );
+			$data['field_group_import_result'] = $this->get_field_group_import_result();
+		}
+
+		LazyBlocks_Assets::enqueue_script( 'lazyblocks-tools', 'build/admin-tools' );
+		wp_localize_script( 'lazyblocks-tools', 'lazyblocksToolsData', $data );
+		wp_enqueue_style( 'wp-components' );
+		LazyBlocks_Assets::enqueue_style( 'lazyblocks-tools', 'build/admin-tools' );
+		wp_style_add_data( 'lazyblocks-tools', 'rtl', 'replace' );
+	}
+
+	/**
+	 * Collect the data for block and template transfer.
+	 *
+	 * @return array
+	 */
+	private function block_tools_data() {
 		$blocks    = lazyblocks()->blocks()->get_blocks( true, true, true );
 		$templates = lazyblocks()->templates()->get_templates( true, true );
 		$data      = array(
-			'blocks'       => array(),
-			'templates'    => array(),
-			'nonce'        => wp_create_nonce( 'lzb-tools-import-nonce' ),
-			'export_nonce' => wp_create_nonce( 'lzb-export-blocks-nonce' ),
+			'blocks'        => array(),
+			'templates'     => array(),
+			'nonce'         => wp_create_nonce( 'lzb-tools-import-nonce' ),
+			'export_nonce'  => wp_create_nonce( 'lzb-export-blocks-nonce' ),
+			'destination'   => $this->import_destination,
 		);
 
 		if ( ! empty( $blocks ) ) {
 			foreach ( $blocks as $block ) {
+				if ( ! $this->can_edit_block( $block['id'] ) ) {
+					continue;
+				}
 				$data['blocks'][] = array(
 					'data'            => $block,
 					'php_string_code' => $this->get_block_php_string_code( $block ),
 				);
 			}
 		}
+		$file_blocks    = lazyblocks()->file_blocks();
+		$data['themes'] = array();
+		if ( current_user_can( 'edit_themes' ) && current_user_can( 'publish_lazyblocks' ) && lazyblocks()->blocks()->is_allowed_unfiltered_html() ) {
+			foreach ( $file_blocks->get_themes() as $theme ) {
+				if ( $theme['writable'] ) {
+					$data['themes'][] = array(
+						'value' => 'theme:' . $theme['theme'],
+						'label' => sprintf(
+							/* translators: %s: theme name. */
+							__( 'Theme: %s', 'lazy-blocks' ),
+							$theme['label']
+						),
+					);
+				}
+			}
+		}
+		foreach ( $file_blocks->get_bundles() as $slug => $bundle ) {
+			$block = lazyblocks()->blocks()->get_block( $slug );
+			if ( ! empty( $block['file_backed'] ) && current_user_can( $bundle['capability'] ) ) {
+				$export           = $this->get_file_export_block( $slug );
+				$data['blocks'][] = array(
+					'data'            => array(
+						'id'          => $slug,
+						'title'       => $block['title'],
+						'icon'        => $block['icon'],
+						'file_backed' => true,
+					),
+					'php_string_code' => is_wp_error( $export ) ? '' : $this->get_block_php_string_code( $export ),
+					'export_error'    => is_wp_error( $export ) ? $export->get_error_message() : '',
+				);
+			}
+		}
+		usort(
+			$data['blocks'],
+			static function ( $a, $b ) {
+				$a = $a['data'];
+				$b = $b['data'];
+				return LazyBlocks_Blocks::compare_admin_block_titles(
+					$a['title'],
+					$b['title'],
+					( empty( $a['file_backed'] ) ? 'site:' : 'file:' ) . $a['id'],
+					( empty( $b['file_backed'] ) ? 'site:' : 'file:' ) . $b['id']
+				);
+			}
+		);
+
 		if ( ! empty( $templates ) ) {
 			foreach ( $templates as $template ) {
 				$data['templates'][] = array(
@@ -274,12 +408,67 @@ class LazyBlocks_Tools {
 			}
 		}
 
-		// Lazyblocks Tools.
-		LazyBlocks_Assets::enqueue_script( 'lazyblocks-tools', 'build/admin-tools' );
-		wp_localize_script( 'lazyblocks-tools', 'lazyblocksToolsData', $data );
+		return $data;
+	}
 
-		LazyBlocks_Assets::enqueue_style( 'lazyblocks-tools', 'build/admin-tools' );
-		wp_style_add_data( 'lazyblocks-tools', 'rtl', 'replace' );
+	/**
+	 * Handle the field group form on the tools page.
+	 */
+	public function import_field_group() {
+		if ( ! isset( $_POST['lzb_field_group_import_nonce'] ) ) {
+			return;
+		}
+		check_admin_referer( 'lzb-field-group-import', 'lzb_field_group_import_nonce' );
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The importer checks the upload before reading it.
+		$file    = $_FILES['definition'] ?? array();
+		$replace = $_POST['replace'] ?? '';
+		$result  = $this->field_groups->import_json( $file, '1' === $replace );
+
+		if ( is_wp_error( $result ) ) {
+			$this->field_group_import_error = $result->get_error_message();
+			return;
+		}
+
+		$destination = add_query_arg(
+			array(
+				'lzb_field_group_imported'       => $result,
+				'lzb_field_group_import_receipt' => wp_create_nonce( 'lzb-field-group-imported-' . $result ),
+			),
+			set_url_scheme( admin_url( self::FIELD_GROUP_IMPORT_PATH ), 'relative' )
+		);
+		wp_safe_redirect( $destination, 303 );
+		exit;
+	}
+
+	/**
+	 * Read the feedback for the field group form.
+	 *
+	 * @return array|null
+	 */
+	private function get_field_group_import_result() {
+		if ( $this->field_group_import_error ) {
+			return array( 'error' => $this->field_group_import_error );
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The receipt below verifies this feedback request.
+		$post_id = isset( $_GET['lzb_field_group_imported'] ) && is_string( $_GET['lzb_field_group_imported'] ) ? absint( $_GET['lzb_field_group_imported'] ) : 0;
+		$receipt = isset( $_GET['lzb_field_group_import_receipt'] ) && is_string( $_GET['lzb_field_group_import_receipt'] ) ? sanitize_text_field( wp_unslash( $_GET['lzb_field_group_import_receipt'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( ! $post_id || ! wp_verify_nonce( $receipt, 'lzb-field-group-imported-' . $post_id ) ) {
+			return null;
+		}
+
+		$post = get_post( $post_id );
+		if ( ! $post || LazyBlocks_Field_Groups::POST_TYPE !== $post->post_type ) {
+			return null;
+		}
+
+		$url = get_edit_post_link( $post, 'raw' );
+		return array(
+			'title' => $url ? $post->post_title : '',
+			'url'   => $url,
+		);
 	}
 
 	/**
@@ -383,6 +572,8 @@ class LazyBlocks_Tools {
 
 	/**
 	 * Import JSON.
+	 *
+	 * @return WP_Error|void Validation error on an invalid block.
 	 */
 	public function import_json() {
 		// Check for nonce security.
@@ -409,9 +600,23 @@ class LazyBlocks_Tools {
 			return;
 		}
 
-		// Check file type.
-		if ( pathinfo( $file['name'], PATHINFO_EXTENSION ) !== 'json' ) {
-			$this->add_notice( esc_html__( 'Incorrect file type', 'lazy-blocks' ), 'warning' );
+		$extension = strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The installer accepts only registered theme keys or Site.
+		$destination              = isset( $_POST['lzb_import_destination'] ) && is_string( $_POST['lzb_import_destination'] ) ? wp_unslash( $_POST['lzb_import_destination'] ) : 'site';
+		$this->import_destination = $destination;
+		if ( ( 'zip' === $extension || 'site' !== $destination ) && ! is_uploaded_file( $file['tmp_name'] ) ) {
+			$this->add_notice( esc_html__( 'Error uploading file. Please try again', 'lazy-blocks' ), 'warning' );
+			return;
+		}
+		if ( 'zip' === $extension ) {
+			$service  = new LazyBlocks_Block_Packages();
+			$packages = $service->read_zip( $file['tmp_name'] );
+			$this->install_imported_packages( $service, $packages, $destination );
+			return;
+		}
+
+		if ( 'json' !== $extension ) {
+			$this->add_notice( esc_html__( 'Choose a Lazy Blocks ZIP or JSON file.', 'lazy-blocks' ), 'warning' );
 			return;
 		}
 
@@ -428,15 +633,47 @@ class LazyBlocks_Tools {
 
 		$json = apply_filters( 'lzb/import_json', $json );
 
+		if ( 'site' !== $destination ) {
+			$service = new LazyBlocks_Block_Packages();
+			$this->install_imported_packages( $service, $service->from_legacy_json( $json ), $destination );
+			return;
+		}
+
+		foreach ( $json as $data ) {
+			if ( ! isset( $data['id'] ) || ! $this->is_exported_block( $data ) ) {
+				continue;
+			}
+
+			$valid = lazyblocks()->file_blocks()->validate_exported_definition( $data );
+			if ( is_wp_error( $valid ) ) {
+				$this->add_notice( esc_html( $valid->get_error_message() ), 'error' );
+				return $valid;
+			}
+		}
+
 		// Remember imported ids.
+		$previous_notices   = count( $this->notices );
 		$imported_blocks    = array();
 		$imported_templates = array();
+		$file_exports       = array_filter( $json, static fn( $item ) => 0 === ( $item['id'] ?? null ) && true === ( $item['file_backed'] ?? false ) );
+		if ( $file_exports ) {
+			$service  = new LazyBlocks_Block_Packages();
+			$packages = $service->from_legacy_json( $file_exports );
+			$result   = is_wp_error( $packages ) ? $packages : $service->install( $packages, 'site' );
+			if ( is_wp_error( $result ) ) {
+				$this->add_notice( esc_html( $result->get_error_message() ), 'warning' );
+				return;
+			}
+			$imported_blocks = array_values( $result );
+			$json            = array_diff_key( $json, $file_exports );
+		}
 
-		// Loop over json.
+		$attempted = false;
 		foreach ( $json as $data ) {
 			if ( isset( $data['id'] ) ) {
 				// check if block data.
-				if ( isset( $data['icon'] ) || isset( $data['category'] ) || isset( $data['supports'] ) || isset( $data['controls'] ) ) {
+				if ( $this->is_exported_block( $data ) ) {
+					$attempted   = true;
 					$imported_id = $this->import_block( $data );
 
 					if ( $imported_id ) {
@@ -445,6 +682,7 @@ class LazyBlocks_Tools {
 
 					// check if template.
 				} elseif ( isset( $data['post_types'] ) ) {
+					$attempted   = true;
 					$imported_id = $this->import_template( $data );
 
 					if ( $imported_id ) {
@@ -493,6 +731,37 @@ class LazyBlocks_Tools {
 			// Add notice.
 			$this->add_notice( $text, 'success' );
 		}
+
+		if ( ! $imported_blocks && ! $imported_templates && count( $this->notices ) === $previous_notices ) {
+			$message = $attempted
+				? esc_html__( 'The file could not be imported. Try again.', 'lazy-blocks' )
+				: esc_html__( 'Nothing to import in this file.', 'lazy-blocks' );
+			$this->add_notice( $message, 'warning' );
+		}
+	}
+
+	/**
+	 * Complete a portable import and report its result.
+	 *
+	 * @param LazyBlocks_Block_Packages $service Package installer.
+	 * @param array|WP_Error            $packages Parsed packages.
+	 * @param string                    $destination Site or theme key.
+	 */
+	private function install_imported_packages( $service, $packages, $destination ) {
+		$result = is_wp_error( $packages ) ? $packages : $service->install( $packages, $destination );
+		if ( is_wp_error( $result ) ) {
+			$this->add_notice( esc_html( $result->get_error_message() ), 'warning' );
+			return;
+		}
+		$count = count( $result );
+		$this->add_notice(
+			sprintf(
+				/* translators: %d: block count. */
+				esc_html( _n( 'Imported %d block.', 'Imported %d blocks.', $count, 'lazy-blocks' ) ),
+				$count
+			),
+			'success'
+		);
 	}
 
 	/**
@@ -503,7 +772,7 @@ class LazyBlocks_Tools {
 		$has_export_params = isset( $_GET['lazyblocks_export_block'] ) ||
 							isset( $_GET['lazyblocks_export_blocks'] ) ||
 							isset( $_GET['lazyblocks_export_templates'] ) ||
-							isset( $_GET['lazyblocks_export_nonce'] );
+							isset( $_GET['lazyblocks_export_nonce'] ) || isset( $_GET['lazyblocks_export_files'] );
 
 		// Exit early if no export parameters - this is the normal case on every admin page.
 		if ( ! $has_export_params ) {
@@ -557,17 +826,99 @@ class LazyBlocks_Tools {
 				}
 			}
 		}
+		$file_names = isset( $_GET['lazyblocks_export_files'] ) && is_array( $_GET['lazyblocks_export_files'] ) ? array_filter( wp_unslash( $_GET['lazyblocks_export_files'] ), 'is_string' ) : array();
+
+		$format = isset( $_GET['lazyblocks_export_format'] ) && is_string( $_GET['lazyblocks_export_format'] ) ? sanitize_key( wp_unslash( $_GET['lazyblocks_export_format'] ) ) : '';
+
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput
+
+		if ( 'zip' === $format ) {
+			if ( current_user_can( 'edit_lazyblocks' ) ) {
+				$this->export_blocks_zip( isset( $block_id ) ? array( $block_id ) : $block_ids, $file_names );
+			}
+			return;
+		}
 
 		// Security: Only administrators with edit_lazyblocks capability can export.
 		// This prevents contributors from bypassing UI restrictions via direct URL access.
-		if ( isset( $block_id ) && current_user_can( 'edit_lazyblocks' ) ) {
-			$this->export_json( array( $block_id ) );
-		} elseif ( isset( $block_ids ) && ! empty( $block_ids ) && current_user_can( 'edit_lazyblocks' ) ) {
-			$this->export_json( $block_ids );
-		} elseif ( isset( $template_ids ) && ! empty( $template_ids ) && current_user_can( 'edit_lazyblocks' ) ) {
+		if ( ! current_user_can( 'edit_lazyblocks' ) ) {
+			return;
+		}
+		if ( isset( $block_id ) || $block_ids || $file_names ) {
+			$this->export_json( isset( $block_id ) ? array( $block_id ) : $block_ids, 'blocks', $file_names );
+		} elseif ( $template_ids ) {
 			$this->export_json( $template_ids, 'templates' );
 		}
+	}
+
+	/**
+	 * Download definitions and sources as a ZIP archive.
+	 *
+	 * @param int[]    $items Requested post IDs.
+	 * @param string[] $file_names Requested file block names.
+	 */
+	public function export_blocks_zip( $items, $file_names = array() ) {
+		$files  = array();
+		$blocks = lazyblocks()->blocks();
+		foreach ( array_unique( $items ) as $id ) {
+			$post = get_post( $id );
+			if ( ! $post || 'lazyblocks' !== $post->post_type || ! current_user_can( 'edit_post', $id ) ) {
+				continue;
+			}
+
+			$block       = $blocks->marshal_block_data_with_controls( $id, $post->post_title, null, lazyblocks()->controls()->get_controls() );
+			$block_files = lazyblocks()->file_blocks()->get_export_files( $post, $block['slug'] );
+			if ( is_wp_error( $block_files ) || array_intersect_key( $files, $block_files ) ) {
+				$message = is_wp_error( $block_files ) ? $block_files->get_error_message() : __( 'Two selected blocks have the same name.', 'lazy-blocks' );
+				wp_die( esc_html( $message ) );
+			}
+			$files += $block_files;
+		}
+
+		foreach ( array_unique( $file_names ) as $name ) {
+			$block = $blocks->get_block( $name );
+			if ( empty( $block['file_backed'] ) ) {
+				continue;
+			}
+			$block_files = lazyblocks()->file_blocks()->get_bundle_files( $name );
+			if ( is_wp_error( $block_files ) || array_intersect_key( $files, $block_files ) ) {
+				$message = is_wp_error( $block_files ) ? $block_files->get_error_message() : __( 'Two selected blocks would use the same folder.', 'lazy-blocks' );
+				wp_die( esc_html( $message ) );
+			}
+			$files += $block_files;
+		}
+
+		if ( ! $files ) {
+			wp_die( esc_html__( 'No blocks were available for ZIP export.', 'lazy-blocks' ) );
+		}
+
+		$path = wp_tempnam( 'lazy-blocks.zip' );
+		if ( ! $path ) {
+			wp_die( esc_html__( 'Could not create the ZIP archive.', 'lazy-blocks' ) );
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/class-pclzip.php';
+		$entries = array();
+		foreach ( $files as $name => $content ) {
+			$entries[] = array(
+				PCLZIP_ATT_FILE_NAME    => $name,
+				PCLZIP_ATT_FILE_CONTENT => $content,
+			);
+		}
+
+		$zip = new PclZip( $path );
+		if ( ! $zip->create( $entries ) ) {
+			wp_delete_file( $path );
+			wp_die( esc_html__( 'Could not create the ZIP archive.', 'lazy-blocks' ) );
+		}
+
+		nocache_headers();
+		header( 'Content-Type: application/zip' );
+		header( 'Content-Disposition: attachment; filename=lazy-blocks.zip' );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+		readfile( $path );
+		wp_delete_file( $path );
+		exit;
 	}
 
 	/**
@@ -575,8 +926,9 @@ class LazyBlocks_Tools {
 	 *
 	 * @param array  $items blocks/templates to export.
 	 * @param string $type export type (blocks or templates).
+	 * @param array  $file_names Full names of file-backed blocks.
 	 */
-	public function export_json( $items, $type = 'blocks' ) {
+	public function export_json( $items, $type = 'blocks', $file_names = array() ) {
 		$result = array();
 
 		// fix string ids to int.
@@ -585,12 +937,42 @@ class LazyBlocks_Tools {
 		}
 
 		if ( 'blocks' === $type ) {
-			$blocks = lazyblocks()->blocks()->get_blocks( true );
+			$registry = lazyblocks()->blocks();
+			$blocks   = $registry->get_blocks( true, false, true );
 
+			$exported = array();
 			foreach ( $blocks as $block ) {
-				if ( in_array( $block['id'], $items, true ) ) {
+				if ( in_array( $block['id'], $items, true ) && $this->can_edit_block( $block['id'] ) ) {
+					$result[]   = $this->clean_block_to_export( $block );
+					$exported[] = $block['id'];
+				}
+			}
+			foreach ( array_diff( array_unique( $items ), $exported ) as $id ) {
+				$post = $id > 0 ? get_post( $id ) : null;
+				if ( $post && in_array( $post->post_status, array( 'draft', 'pending', 'private', 'future' ), true ) && $this->can_edit_block( $id ) ) {
+					$block    = $registry->marshal_block_data_with_controls( $id, $post->post_title, null, lazyblocks()->controls()->get_controls() );
 					$result[] = $this->clean_block_to_export( $block );
 				}
+			}
+			foreach ( array_unique( $file_names ) as $slug ) {
+				if ( empty( $registry->get_block( $slug )['file_backed'] ) ) {
+					wp_die(
+						esc_html(
+							sprintf(
+								/* translators: %s: full block name. */
+								__( 'The selected file block %s is no longer available for export.', 'lazy-blocks' ),
+								$slug
+							)
+						),
+						'',
+						array( 'response' => 404 )
+					);
+				}
+				$block = $this->get_file_export_block( $slug );
+				if ( is_wp_error( $block ) ) {
+					wp_die( esc_html( $block->get_error_message() ) );
+				}
+				$result[] = $block;
 			}
 		} elseif ( 'templates' === $type ) {
 			$templates = lazyblocks()->templates()->get_templates( true );
@@ -623,51 +1005,82 @@ class LazyBlocks_Tools {
 	}
 
 	/**
+	 * Distinguish blocks from templates in a Site export.
+	 *
+	 * @param array $data Exported item.
+	 * @return bool
+	 */
+	private function is_exported_block( $data ) {
+		return isset( $data['icon'] ) || isset( $data['category'] ) || isset( $data['supports'] ) || isset( $data['controls'] );
+	}
+
+	/**
 	 * Import block.
 	 *
 	 * @param array $data - new block data.
 	 */
 	public function import_block( $data ) {
-		$meta        = array();
+		$blocks = lazyblocks()->blocks();
+		$title  = wp_strip_all_tags( $data['title'] );
+		$slug   = $data['slug'] ?? '';
+		if ( str_starts_with( $slug, 'lazyblock/' ) ) {
+			$slug = substr( $slug, strlen( 'lazyblock/' ) );
+		}
+		$slug = $blocks->sanitize_slug( $slug );
+		if ( '' === $slug ) {
+			$slug = $blocks->sanitize_slug( $title );
+		}
+		if ( '' === $slug ) {
+			$slug = 'no-slug';
+		}
+		$name = str_contains( $slug, '/' ) ? $slug : 'lazyblock/' . $slug;
+
+		if ( $blocks->get_block( $name ) || WP_Block_Type_Registry::get_instance()->is_registered( $name ) ) {
+			$this->add_notice(
+				sprintf(
+					/* translators: %s: block name. */
+					esc_html__( 'A block named %s already exists. Choose a different name before importing this block.', 'lazy-blocks' ),
+					$name
+				),
+				'warning'
+			);
+			return false;
+		}
+
+		$meta        = array( 'lazyblocks_slug' => $slug );
 		$meta_prefix = 'lazyblocks_';
 		$post_id     = wp_insert_post(
 			array(
-				'post_title'  => wp_strip_all_tags( $data['title'] ),
+				'post_title'  => $title,
 				'post_status' => 'publish',
 				'post_type'   => 'lazyblocks',
 			)
 		);
 
-		// TODO - reuse this data from /controls/_base/index.php .
-		$default_control_attributes = array(
-			'type'                 => 'text',
-			'name'                 => '',
-			'default'              => '',
-			'label'                => '',
-			'help'                 => '',
-			'child_of'             => '',
-			'placement'            => 'content',
-			'group'                => 'settings',
-			'width'                => '100',
-			'hide_if_not_selected' => 'false',
-			'required'             => 'false',
-			'translate'            => 'false',
-			'save_in_meta'         => 'false',
-			'save_in_meta_name'    => '',
-		);
+		$default_control_attributes = LazyBlocks_Definition_Schema::control_defaults();
 
 		if ( 0 < $post_id ) {
 			// add 'lazyblocks_' prefix.
 			foreach ( $data as $k => $val ) {
-				if ( ( 'code' === $k || 'supports' === $k ) && is_array( $val ) ) {
+				if ( in_array( $k, array( 'code', 'supports', 'style', 'script' ), true ) && is_array( $val ) ) {
 					foreach ( $val as $i => $inner_val ) {
+						if ( 'supports' === $k && 'ghostkit' === $i && is_array( $inner_val ) ) {
+							foreach ( $inner_val as $option => $enabled ) {
+								$key          = $meta_prefix . 'supports_ghostkit_' . ( 'customCSS' === $option ? 'custom_css' : $option );
+								$meta[ $key ] = $enabled;
+							}
+							continue;
+						}
+						$i                                    = 'supports' === $k && 'customClassName' === $i ? 'classname' : $i;
 						$meta[ $meta_prefix . $k . '_' . $i ] = $inner_val;
 					}
 				} else {
 					if ( 'slug' === $k ) {
-						$val = substr( $val, strpos( $val, '/' ) + 1 );
+						continue;
+					} elseif ( 'condition' === $k ) {
+						$k = 'condition_post_types';
 					} elseif ( 'keywords' === $k ) {
-						$val = implode( ',', $val );
+						$val = implode( ',', (array) $val );
 					} elseif ( 'controls' === $k ) {
 						$controls = array();
 
@@ -682,7 +1095,7 @@ class LazyBlocks_Tools {
 				}
 			}
 
-			lazyblocks()->blocks()->save_meta_boxes( $post_id, $meta );
+			lazyblocks()->blocks()->save_meta_boxes( $post_id, $meta, 'import' );
 
 			do_action( 'lzb/import/block', $post_id, $data );
 
@@ -826,6 +1239,7 @@ class LazyBlocks_Tools {
 			}
 
 			// Duplicate all post meta.
+			$meta_keys      = array();
 			$post_meta_keys = get_post_custom_keys( $block_id );
 			if ( ! empty( $post_meta_keys ) ) {
 				// Default meta field names to be filtered out.
@@ -837,6 +1251,7 @@ class LazyBlocks_Tools {
 					'_dp_has_rewrite_republish_copy',
 					'_dp_has_been_republished',
 					'_dp_creation_date_gmt',
+					LazyBlocks_Abilities::CREATED_META,
 				);
 
 				$meta_exclude_list_string = '(' . implode( ')|(', $meta_exclude_list ) . ')';
@@ -853,24 +1268,33 @@ class LazyBlocks_Tools {
 				} else {
 					$meta_keys = array_diff( $post_meta_keys, $meta_exclude_list );
 				}
+			}
 
-				foreach ( $meta_keys as $meta_key ) {
-					$meta_values = get_post_custom_values( $meta_key, $post->ID );
+			$slug = $this->get_duplicate_slug( $block_id, $post_name );
+			$rows = array();
+			if ( has_filter( 'lzb/block_data_before_write' ) ) {
+				$rows      = $this->filter_duplicate_block_meta( $new_post_id, $block_id, $meta_keys, $slug );
+				$meta_keys = array_unique( array_merge( $meta_keys, array_keys( $rows ) ) );
+			}
 
-					// Clear existing meta data so that add_post_meta() works properly with non-unique keys.
-					delete_post_meta( $new_post_id, $meta_key );
+			foreach ( $meta_keys as $meta_key ) {
+				$filtered = isset( $rows[ $meta_key ] );
+				if ( $filtered && ! $rows[ $meta_key ] ) {
+					continue;
+				}
 
-					foreach ( $meta_values as $meta_value ) {
-						$meta_value = maybe_unserialize( $meta_value );
+				$meta_values = $rows[ $meta_key ] ?? get_post_custom_values( $meta_key, $post->ID );
 
-						if ( 'lazyblocks_slug' === $meta_key ) {
-							// Copy new post slug to meta.
-							$new_post   = get_post( $new_post_id );
-							$meta_value = $new_post->post_name;
-						}
+				// Clear existing meta data so that add_post_meta() works properly with non-unique keys.
+				delete_post_meta( $new_post_id, $meta_key );
 
-						add_post_meta( $new_post_id, $meta_key, wp_slash( $meta_value ) );
+				foreach ( $meta_values as $meta_value ) {
+					if ( ! $filtered ) {
+						$meta_value = 'lazyblocks_slug' === $meta_key ? $slug : maybe_unserialize( $meta_value );
+						$meta_value = wp_slash( $meta_value );
 					}
+
+					add_post_meta( $new_post_id, $meta_key, $meta_value );
 				}
 			}
 
@@ -888,6 +1312,82 @@ class LazyBlocks_Tools {
 
 			exit;
 		}
+	}
+
+	/**
+	 * Find a free name in the source block's namespace.
+	 *
+	 * @param int    $block_id Source block ID.
+	 * @param string $post_name Fallback name for a legacy block without slug metadata.
+	 * @return string
+	 */
+	private function get_duplicate_slug( $block_id, $post_name ) {
+		$base = get_post_meta( $block_id, 'lazyblocks_slug', true );
+		if ( '' === $base ) {
+			$base = $post_name;
+		}
+
+		$names = array_fill_keys( array_column( lazyblocks()->blocks()->get_blocks(), 'slug' ), true );
+		$posts = get_posts(
+			array(
+				'post_type'      => 'lazyblocks',
+				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'posts_per_page' => -1,
+			)
+		);
+		foreach ( $posts as $post ) {
+			$slug = get_post_meta( $post->ID, 'lazyblocks_slug', true );
+			$names[ str_contains( $slug, '/' ) ? $slug : 'lazyblock/' . $slug ] = true;
+		}
+
+		$prefix   = str_contains( $base, '/' ) ? '' : 'lazyblock/';
+		$suffix   = 2;
+		$registry = WP_Block_Type_Registry::get_instance();
+		while ( isset( $names[ $prefix . $base . '-' . $suffix ] ) || $registry->is_registered( $prefix . $base . '-' . $suffix ) ) {
+			++$suffix;
+		}
+
+		return $base . '-' . $suffix;
+	}
+
+	/**
+	 * Filter every proposed row of known block meta.
+	 *
+	 * @param int    $post_id   Destination post ID.
+	 * @param int    $source_id Source post ID.
+	 * @param array  $meta_keys Meta keys eligible for the copy.
+	 * @param string $slug      The copy's block slug.
+	 * @return array Slashed values by key, with an empty list for keys skipped by the filter.
+	 */
+	private function filter_duplicate_block_meta( $post_id, $source_id, $meta_keys, $slug ) {
+		$blocks    = lazyblocks()->blocks();
+		$defaults  = $blocks->get_block_defaults();
+		$proposals = array( array() );
+		$rows      = array();
+
+		foreach ( array_intersect( $meta_keys, array_keys( $defaults ) ) as $key ) {
+			$values = get_post_custom_values( $key, $source_id );
+			foreach ( $values ?? array() as $index => $value ) {
+				$proposals[ $index ][ $key ] = 'lazyblocks_slug' === $key ? $slug : maybe_unserialize( $value );
+				$rows[ $key ]                = array();
+			}
+		}
+
+		foreach ( $proposals as $index => $data ) {
+			$proposal    = array_replace( $proposals[0], $data );
+			$row_indexes = array_fill_keys( array_keys( $data ), $index );
+			$filtered    = $blocks->filter_block_data_before_write( $post_id, $proposal, 'duplicate', $row_indexes );
+			foreach ( array_intersect_key( $filtered, 0 === $index ? $defaults : $data ) as $key => $value ) {
+				$prepared = array_key_exists( $key, $data ) && $data[ $key ] === $value
+					? wp_slash( $value )
+					: $blocks->prepare_block_meta_value( $post_id, $key, $value );
+				if ( null !== $prepared ) {
+					$rows[ $key ][] = $prepared;
+				}
+			}
+		}
+
+		return $rows;
 	}
 
 	/**

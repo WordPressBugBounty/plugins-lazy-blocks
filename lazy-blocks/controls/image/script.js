@@ -1,3 +1,4 @@
+import OptionalSetting from '../../assets/components/control-option';
 /* eslint-disable no-param-reassign */
 /* eslint-disable indent */
 /**
@@ -112,48 +113,61 @@ function AdditionalAttributes(props) {
 
 	return (
 		<>
-			<PanelBody>
-				<BaseControl
-					id="lazyblocks-control-image-insert-from-url"
-					label={__('Allow insert from URL', 'lazy-blocks')}
-					help={__(
-						'Will be added option that allow you to use custom URL to insert image',
-						'lazy-blocks'
-					)}
-				>
+			<OptionalSetting
+				enabled={props.optionsPanel}
+				data={data}
+				updateData={updateData}
+				label={__('Allow insert from URL', 'lazy-blocks')}
+				initial={{ insert_from_url: 'false' }}
+			>
+				<PanelBody>
 					<ToggleControl
-						id="lazyblocks-control-image-insert-from-url"
-						label={__('Yes', 'lazy-blocks')}
+						label={__('Allow insert from URL', 'lazy-blocks')}
+						help={__(
+							'Adds an Insert from URL option to the control.',
+							'lazy-blocks'
+						)}
 						checked={data.insert_from_url === 'true'}
 						onChange={(value) =>
 							updateData({
 								insert_from_url: value ? 'true' : 'false',
 							})
 						}
+						__nextHasNoMarginBottom
 					/>
-				</BaseControl>
-			</PanelBody>
-			<PanelBody>
-				<SelectControl
-					label={__('Preview Size', 'lazy-blocks')}
-					options={imageSizes.map((sizeData) => {
-						let sizeLabel = sizeData.name;
+				</PanelBody>
+			</OptionalSetting>
+			<OptionalSetting
+				enabled={props.optionsPanel}
+				data={data}
+				updateData={updateData}
+				label={__('Preview size', 'lazy-blocks')}
+				initial={{ preview_size: 'medium' }}
+			>
+				<PanelBody>
+					<SelectControl
+						label={__('Preview size', 'lazy-blocks')}
+						options={imageSizes.map((sizeData) => {
+							let sizeLabel = sizeData.name;
 
-						if (imageDimensions[sizeData.slug]) {
-							sizeLabel += ` (${
-								imageDimensions[sizeData.slug].width
-							} × ${imageDimensions[sizeData.slug].height})`;
+							if (imageDimensions[sizeData.slug]) {
+								sizeLabel += ` (${
+									imageDimensions[sizeData.slug].width
+								} × ${imageDimensions[sizeData.slug].height})`;
+							}
+
+							return {
+								label: sizeLabel,
+								value: sizeData.slug,
+							};
+						})}
+						value={data.preview_size || 'medium'}
+						onChange={(value) =>
+							updateData({ preview_size: value })
 						}
-
-						return {
-							label: sizeLabel,
-							value: sizeData.slug,
-						};
-					})}
-					value={data.preview_size || 'medium'}
-					onChange={(value) => updateData({ preview_size: value })}
-				/>
-			</PanelBody>
+					/>
+				</PanelBody>
+			</OptionalSetting>
 		</>
 	);
 }

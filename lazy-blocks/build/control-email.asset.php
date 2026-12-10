@@ -1,8 +1,9 @@
 <?php return array(
 	'dependencies' => array(
 		'wp-components',
+		'wp-element',
 		'wp-hooks',
 		'wp-i18n'
 	),
-	'version' => '2ab27ae66c91ee4382f0'
+	'version' => '03da83f14c709bc4d6c0'
 );

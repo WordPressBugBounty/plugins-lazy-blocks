@@ -11,6 +11,9 @@ import { __ } from '@wordpress/i18n';
  */
 import BaseControl from '../../assets/components/base-control';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
+import getCheckedDefault, {
+	getCheckedDefaultUpdate,
+} from '../../assets/utils/get-checked-default';
 
 /**
  * Control render in editor.
@@ -38,7 +41,7 @@ addFilter(
 			<>
 				<PanelBody>
 					<TextControl
-						label={__('Alongside Text', 'lazy-blocks')}
+						label={__('Alongside text', 'lazy-blocks')}
 						help={__(
 							'Displays text alongside the toggle',
 							'lazy-blocks'
@@ -50,21 +53,14 @@ addFilter(
 					/>
 				</PanelBody>
 				<PanelBody>
-					<BaseControl
-						label={__('Checked', 'lazy-blocks')}
-						id="lzb-control-toggle-checked"
-					>
-						<ToggleControl
-							label={__('Yes', 'lazy-blocks')}
-							id="lzb-control-toggle-checked"
-							checked={data.checked === 'true'}
-							onChange={(value) =>
-								updateData({
-									checked: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
+					<ToggleControl
+						label={__('Checked by default', 'lazy-blocks')}
+						checked={getCheckedDefault(data)}
+						onChange={(value) =>
+							updateData(getCheckedDefaultUpdate(data, value))
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 			</>
 		);

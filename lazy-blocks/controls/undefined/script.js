@@ -20,10 +20,13 @@ addFilter(
 	'lzb.editor',
 	(render, props) => {
 		return (
-			<BaseControl
-				{...useBlockControlProps(props, { label: false, help: false })}
-			>
-				{__('Looks like this control does not exists.', 'lazy-blocks')}
+			<BaseControl {...useBlockControlProps(props, { help: false })}>
+				<div>
+					{__(
+						'This control type is unavailable. Activate the plugin that provides it.',
+						'lazy-blocks'
+					)}
+				</div>
 			</BaseControl>
 		);
 	}
@@ -38,7 +41,10 @@ addFilter(
 	() => {
 		return (
 			<PanelBody>
-				{__('Looks like this control does not exists.', 'lazy-blocks')}
+				{__(
+					'This control type is unavailable. Activate the plugin that provides it.',
+					'lazy-blocks'
+				)}
 			</PanelBody>
 		);
 	}

@@ -22,7 +22,18 @@ addFilter('lzb.editor.control.radio.render', 'lzb.editor', (render, props) => (
 		<RadioControl
 			label={props.data.label}
 			selected={props.getValue()}
-			options={props.data.choices}
+			options={
+				props.data.allow_null === 'true' &&
+				!props.data.choices.some((choice) => choice.value === '')
+					? [
+							{
+								label: __('No selection', 'lazy-blocks'),
+								value: '',
+							},
+							...props.data.choices,
+						]
+					: props.data.choices
+			}
 			onChange={props.onChange}
 		/>
 	</BaseControl>
@@ -45,7 +56,7 @@ function validate(validationData, value, data) {
 	if (!value) {
 		return {
 			valid: false,
-			message: 'Please select an item in the list.',
+			message: __('Please select an option.', 'lazy-blocks'),
 		};
 	}
 
@@ -60,6 +71,7 @@ addFilter(
 	'lzb.constructor.control.radio.settings',
 	'lzb.constructor',
 	(render, props) => {
+		if (props.optionsPanel) return render;
 		const { updateData, data } = props;
 		const { choices } = data;
 
@@ -72,32 +84,27 @@ addFilter(
 					/>
 				</PanelBody>
 				<PanelBody>
-					<BaseControl
-						id="lazyblocks-control-radio-allow-null"
+					<ToggleControl
 						label={__('Allow Null', 'lazy-blocks')}
 						help={__(
 							'Allows you to reset selected option value to null',
 							'lazy-blocks'
 						)}
-					>
-						<ToggleControl
-							id="lazyblocks-control-radio-allow-null"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.allow_null === 'true'}
-							onChange={(value) =>
-								updateData({
-									allow_null: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
+						checked={data.allow_null === 'true'}
+						onChange={(value) =>
+							updateData({
+								allow_null: value ? 'true' : 'false',
+							})
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 				<PanelBody>
 					<BaseControl
 						id="lazyblocks-control-radio-output-format"
-						label={__('Output Format', 'lazy-blocks')}
+						label={__('Output format', 'lazy-blocks')}
 						help={__(
-							'Allows you to change attribute output format',
+							'Choose what the control returns to your block template.',
 							'lazy-blocks'
 						)}
 					>
@@ -112,7 +119,7 @@ addFilter(
 									value: 'label',
 								},
 								{
-									label: __('Both (Array)', 'lazy-blocks'),
+									label: __('Both (array)', 'lazy-blocks'),
 									value: 'array',
 								},
 							]}

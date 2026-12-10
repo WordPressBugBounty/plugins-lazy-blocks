@@ -3,53 +3,126 @@
  */
 
 import { InspectorControls } from '@wordpress/block-editor';
-import { PanelBody, Spinner } from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
 import { useEntityProp } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useState } from '@wordpress/element';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
-import DocumentTabs from '../../components/document-tabs';
 import PreviewErrorBoundary from '../../components/preview-error-boundary';
 /**
  * Internal dependencies.
  */
-import ProNotice from '../../components/pro-notice';
 import StyleProviderWrapper from '../../components/select/style-provider';
 import CustomCodeSettings from '../boxes/code';
-import CodePreview from '../boxes/code-preview';
+import CodePreview, {
+	getPreviewSampleSchema,
+	getPreviewValues,
+	retainPreviewSamples,
+} from '../boxes/code-preview';
 import ConditionSettings from '../boxes/condition';
-import ControlsSettings from '../boxes/controls';
-import GeneralSettings from '../boxes/general';
-import SelectedControlSettings from '../boxes/selected-control-settings';
+import ControlsSettings, { isControlInPlacement } from '../boxes/controls';
 import StyleVariationsSettings from '../boxes/style-variations';
 import SupportsSettings from '../boxes/supports';
 import SupportsGhostKitSettings from '../boxes/supports-ghost-kit';
-import TitleSettings from '../boxes/title';
 import Wizard from '../boxes/wizard';
 
+import { fileEditor } from '../file-editor';
+import BuilderInspector from './inspector';
 import '../../components/tab-panel';
 
-export default function BlockBuilder() {
+export default function BlockBuilder({ clientId }) {
 	const [codeContext, setCodeContext] = useState('frontend');
+	const [workspaceTab, setWorkspaceTab] = useState('preview');
 	const [setupWizardClosed, setSetupWizardClosed] = useState(false);
+	const [testing, setTesting] = useState(false);
+	const [styleSelection, setStyleSelection] = useState('');
+	const [sampleValues, setSampleValues] = useState({});
+	const selectionOrigin = useRef(null);
+	const testButton = useRef(null);
 
-	const blockData = useSelect(
-		(select) => select('lazy-blocks/block-data').getBlockData(),
+	const { blockData, selected, postType } = useSelect(
+		(select) => ({
+			blockData: select('lazy-blocks/block-data').getBlockData(),
+			selected: select('lazy-blocks/block-data').getSelectedControlId(),
+			postType: select('core/editor').getCurrentPostType(),
+		}),
 		[]
 	);
-
 	const { updateBlockData } = useDispatch('lazy-blocks/block-data');
+	const { selectBlock } = useDispatch('core/block-editor');
+	const { openGeneralSidebar } = useDispatch('core/edit-post');
+	const { openGeneralSidebar: openEditorSidebar } =
+		useDispatch('core/editor');
+	const [postTitle] = useEntityProp('postType', postType, 'title');
+	const controls = blockData?.controls;
+	const activeStyle = blockData?.styles?.some(
+		({ name }) => name === styleSelection
+	)
+		? styleSelection
+		: '';
+	const selectedExists = Boolean(controls?.[selected]);
+	const defaults = useMemo(() => getPreviewValues(controls), [controls]);
+	const values = useMemo(
+		() => getPreviewValues(controls, sampleValues),
+		[controls, sampleValues]
+	);
 
-	const { postType } = useSelect((select) => {
-		const { getCurrentPostType } = select('core/editor');
+	useEffect(() => {
+		setSampleValues((samples) => retainPreviewSamples(controls, samples));
+	}, [controls]);
 
-		return {
-			postType: getCurrentPostType(),
-		};
+	const showControlSettings = useCallback(() => {
+		selectBlock(clientId);
+		(openEditorSidebar || openGeneralSidebar)?.('edit-post/block');
+	}, [clientId, selectBlock, openEditorSidebar, openGeneralSidebar]);
+
+	useEffect(() => {
+		if (selectedExists) showControlSettings();
+	}, [selected, selectedExists, showControlSettings]);
+
+	const setWorkspace = useCallback((view) => {
+		setWorkspaceTab(view);
+		if (view === 'editor' || view === 'editor-style')
+			setCodeContext('editor');
+		if (
+			view === 'frontend' ||
+			view === 'block-style' ||
+			view === 'view-script'
+		)
+			setCodeContext('frontend');
+		if (view !== 'preview') setTesting(false);
 	}, []);
 
-	const [postTitle] = useEntityProp('postType', postType, 'title');
+	function updateSamples(changes) {
+		setSampleValues((previous) => {
+			const next = { ...previous };
+			for (const [id, control] of Object.entries(controls)) {
+				if (
+					!control.child_of &&
+					control.name &&
+					Object.hasOwn(changes, control.name)
+				) {
+					next[id] = {
+						schema: getPreviewSampleSchema(controls, id),
+						value: changes[control.name],
+					};
+				}
+			}
+			return next;
+		});
+	}
+
+	function exitTesting() {
+		setTesting(false);
+		requestAnimationFrame(() => testButton.current?.focus());
+	}
 
 	if (!blockData || typeof blockData.slug === 'undefined') {
 		return (
@@ -60,6 +133,7 @@ export default function BlockBuilder() {
 	}
 
 	const isSetupWizard =
+		!fileEditor &&
 		!postTitle &&
 		!blockData.slug &&
 		!blockData.icon &&
@@ -78,6 +152,7 @@ export default function BlockBuilder() {
 			title: __('Style Variations', 'lazy-blocks'),
 			component: StyleVariationsSettings,
 			initialOpen: false,
+			hasPanelBody: false,
 		},
 		{
 			name: 'supports',
@@ -109,77 +184,71 @@ export default function BlockBuilder() {
 		updateBlockData,
 	});
 
+	const hasContent = Object.values(controls).some(
+		(control) =>
+			!control.child_of && isControlInPlacement(control, 'content')
+	);
+	const renderContext =
+		blockData.code_show_preview === 'never' ? 'frontend' : codeContext;
 	return (
 		<>
 			<InspectorControls>
-				<DocumentTabs>
-					{(tabData) => {
-						// Selected control settings.
-						if (tabData.name === 'control') {
-							return <SelectedControlSettings />;
-						}
-
-						// Block settings.
-						return (
-							<>
-								<GeneralSettings
-									data={blockData}
-									updateData={updateBlockData}
-								/>
-								{panels.map((panel) => {
-									const PanelComponent = panel.component;
-
-									if (panel.hasPanelBody === false) {
-										return (
-											<PanelComponent
-												key={panel.name}
-												data={blockData}
-												updateData={updateBlockData}
-											/>
-										);
-									}
-
-									return (
-										<PanelBody
-											key={panel.name}
-											title={panel.title}
-											initialOpen={panel.initialOpen}
-										>
-											<PanelComponent
-												data={blockData}
-												updateData={updateBlockData}
-											/>
-										</PanelBody>
-									);
-								})}
-								<ProNotice />
-							</>
-						);
-					}}
-				</DocumentTabs>
+				<BuilderInspector
+					data={blockData}
+					updateData={updateBlockData}
+					panels={panels}
+					selectionOrigin={selectionOrigin}
+					testing={testing}
+					onExitTesting={exitTesting}
+					testButton={testButton}
+					onStartTesting={
+						workspaceTab === 'preview' &&
+						Object.keys(controls).length
+							? () => setTesting(true)
+							: undefined
+					}
+					values={testing ? values : defaults}
+					onSampleChange={updateSamples}
+					onResetSamples={() => setSampleValues({})}
+					hasSamples={Boolean(Object.keys(sampleValues).length)}
+					activeStyle={activeStyle}
+					onSelectStyle={setStyleSelection}
+				/>
 			</InspectorControls>
 			<StyleProviderWrapper>
 				<div className="lzb-block-builder">
-					<TitleSettings
-						data={blockData}
-						updateData={updateBlockData}
-					/>
-					<ControlsSettings
-						data={blockData}
-						updateData={updateBlockData}
-					/>
 					<CustomCodeSettings
 						data={blockData}
 						updateData={updateBlockData}
-						onTabChange={(value) => setCodeContext(value)}
+						onTabChange={setWorkspace}
+						fileBacked={!!fileEditor}
+						content={
+							hasContent ? (
+								<ControlsSettings
+									data={blockData}
+									onSelect={(id, target) => {
+										selectionOrigin.current = target;
+										if (id === selected)
+											showControlSettings();
+									}}
+								/>
+							) : null
+						}
+						preview={
+							<PreviewErrorBoundary>
+								<CodePreview
+									data={blockData}
+									attributes={values}
+									context={renderContext}
+									styleVariation={activeStyle}
+									fileBacked={Boolean(
+										fileEditor && !fileEditor.themes?.length
+									)}
+									updateData={updateBlockData}
+								/>
+							</PreviewErrorBoundary>
+						}
 					/>
-					{/* Code/Template Preview */}
-					<PreviewErrorBoundary>
-						<CodePreview
-							data={blockData}
-							codeContext={codeContext}
-						/>
-					</PreviewErrorBoundary>
 				</div>
 			</StyleProviderWrapper>
 		</>

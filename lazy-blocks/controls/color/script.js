@@ -1,3 +1,4 @@
+import OptionalSetting from '../../assets/components/control-option';
 /**
  * WordPress dependencies.
  */
@@ -29,7 +30,7 @@ addFilter('lzb.editor.control.color.render', 'lzb.editor', (render, props) => (
 			alpha={props.data.alpha === 'true'}
 			palette={props.data.palette === 'true'}
 			value={props.getValue()}
-			onChange={props.onChange}
+			onChange={(value) => props.onChange(value ?? '')}
 		/>
 	</BaseControl>
 ));
@@ -46,7 +47,7 @@ function validate(validationData, value) {
 	if (!value) {
 		return {
 			valid: false,
-			message: 'Please choose a color.',
+			message: __('Please choose a color.', 'lazy-blocks'),
 		};
 	}
 
@@ -65,87 +66,105 @@ addFilter(
 
 		return (
 			<>
-				<PanelBody>
-					<TextControl
-						label={__('Alongside Text', 'lazy-blocks')}
-						help={__(
-							'Displays text alongside the color indicator',
-							'lazy-blocks'
-						)}
-						value={data.alongside_text}
-						onChange={(value) =>
-							updateData({ alongside_text: value })
-						}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<BaseControl
-						id="lazyblocks-control-color-alpha"
-						label={__('Alpha Channel', 'lazy-blocks')}
-						help={__(
-							'Allow set semi-transparent colors',
-							'lazy-blocks'
-						)}
-					>
-						<ToggleControl
-							id="lazyblocks-control-color-alpha"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.alpha === 'true'}
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Alongside text', 'lazy-blocks')}
+					initial={{ alongside_text: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Alongside text', 'lazy-blocks')}
+							help={__(
+								'Displays text alongside the color indicator',
+								'lazy-blocks'
+							)}
+							value={data.alongside_text}
 							onChange={(value) =>
-								updateData({ alpha: value ? 'true' : 'false' })
+								updateData({ alongside_text: value })
 							}
 						/>
-					</BaseControl>
-					<BaseControl
-						id="lazyblocks-control-color-palette"
-						label={__('Color Palette', 'lazy-blocks')}
-						help={__(
-							'Display color palette with predefined colors',
-							'lazy-blocks'
-						)}
-					>
+					</PanelBody>
+				</OptionalSetting>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Color picker', 'lazy-blocks')}
+					initial={{ alpha: 'false', palette: 'true' }}
+				>
+					<PanelBody>
 						<ToggleControl
-							id="lazyblocks-control-color-palette"
-							label={__('Yes', 'lazy-blocks')}
+							label={__('Alpha Channel', 'lazy-blocks')}
+							help={__(
+								'Allow semi-transparent colors.',
+								'lazy-blocks'
+							)}
+							checked={data.alpha === 'true'}
+							onChange={(value) =>
+								updateData({
+									alpha: value ? 'true' : 'false',
+								})
+							}
+							__nextHasNoMarginBottom
+						/>
+						<ToggleControl
+							label={__('Color Palette', 'lazy-blocks')}
+							help={__(
+								'Display color palette with predefined colors',
+								'lazy-blocks'
+							)}
 							checked={data.palette === 'true'}
 							onChange={(value) =>
 								updateData({
 									palette: value ? 'true' : 'false',
 								})
 							}
+							__nextHasNoMarginBottom
 						/>
-					</BaseControl>
-				</PanelBody>
-				<PanelBody>
-					<BaseControl
-						id="lazyblocks-control-color-output-format"
-						label={__('Output Format', 'lazy-blocks')}
-						help={__(
-							'Allows you to change attribute output format',
-							'lazy-blocks'
-						)}
+					</PanelBody>
+				</OptionalSetting>
+				{!props.fieldGroup ? (
+					<OptionalSetting
+						enabled={props.optionsPanel}
+						data={data}
+						updateData={updateData}
+						label={__('Output format', 'lazy-blocks')}
+						initial={{ output_format: '' }}
 					>
-						<RadioControl
-							options={[
-								{
-									label: __('Color', 'lazy-blocks'),
-									value: '',
-								},
-								{
-									label: __(
-										'Array (Color + Slug)',
-										'lazy-blocks'
-									),
-									value: 'array',
-								},
-							]}
-							selected={data.output_format || ''}
-							onChange={(value) =>
-								updateData({ output_format: value })
-							}
-						/>
-					</BaseControl>
-				</PanelBody>
+						<PanelBody>
+							<BaseControl
+								id="lazyblocks-control-color-output-format"
+								label={__('Output format', 'lazy-blocks')}
+								help={__(
+									'Choose what the control returns to your block template.',
+									'lazy-blocks'
+								)}
+							>
+								<RadioControl
+									options={[
+										{
+											label: __('Color', 'lazy-blocks'),
+											value: '',
+										},
+										{
+											label: __(
+												'Array (Color + Slug)',
+												'lazy-blocks'
+											),
+											value: 'array',
+										},
+									]}
+									selected={data.output_format || ''}
+									onChange={(value) =>
+										updateData({ output_format: value })
+									}
+								/>
+							</BaseControl>
+						</PanelBody>
+					</OptionalSetting>
+				) : null}
 			</>
 		);
 	}

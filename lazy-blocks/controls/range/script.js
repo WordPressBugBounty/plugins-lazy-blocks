@@ -1,3 +1,4 @@
+import OptionalSetting from '../../assets/components/control-option';
 /**
  * WordPress dependencies.
  */
@@ -22,9 +23,9 @@ addFilter('lzb.editor.control.range.render', 'lzb.editor', (render, props) => (
 			min={props.data.min === '' ? -Infinity : parseFloat(props.data.min)}
 			max={props.data.max === '' ? Infinity : parseFloat(props.data.max)}
 			step={props.data.step === '' ? 1 : parseFloat(props.data.step)}
-			value={props.getValue()}
+			value={props.getValue() ?? ''}
 			onChange={(val) => {
-				props.onChange(parseFloat(val));
+				props.onChange(val === '' ? null : parseFloat(val));
 			}}
 		/>
 	</BaseControl>
@@ -43,7 +44,7 @@ addFilter(
 			<>
 				<PanelBody>
 					<TextControl
-						label={__('Minimum Value', 'lazy-blocks')}
+						label={__('Minimum value', 'lazy-blocks')}
 						type="number"
 						step={data.step}
 						value={data.min}
@@ -52,21 +53,29 @@ addFilter(
 				</PanelBody>
 				<PanelBody>
 					<TextControl
-						label={__('Maximum Value', 'lazy-blocks')}
+						label={__('Maximum value', 'lazy-blocks')}
 						type="number"
 						step={data.step}
 						value={data.max}
 						onChange={(value) => updateData({ max: value })}
 					/>
 				</PanelBody>
-				<PanelBody>
-					<TextControl
-						label={__('Step Size', 'lazy-blocks')}
-						type="number"
-						value={data.step}
-						onChange={(value) => updateData({ step: value })}
-					/>
-				</PanelBody>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Step size', 'lazy-blocks')}
+					initial={{ step: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Step size', 'lazy-blocks')}
+							type="number"
+							value={data.step}
+							onChange={(value) => updateData({ step: value })}
+						/>
+					</PanelBody>
+				</OptionalSetting>
 			</>
 		);
 	}

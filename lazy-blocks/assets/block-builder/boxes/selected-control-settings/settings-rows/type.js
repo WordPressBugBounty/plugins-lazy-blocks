@@ -23,7 +23,7 @@ const chevronDown = (
  * @param {Object} props
  */
 export default function TypeRow(props) {
-	const { updateData, data } = props;
+	const { updateData, data, allowedTypes } = props;
 	const { type = '' } = data;
 
 	const parentLabel = useSelect(
@@ -50,6 +50,20 @@ export default function TypeRow(props) {
 			controlTypeData.label,
 			parentLabel
 		);
+	}
+
+	if (props.renderTypeRow) {
+		return props.renderTypeRow(text, (onClose) => (
+			<ControlTypePicker
+				allowedTypes={allowedTypes}
+				data={data}
+				current={type}
+				onPick={(newType) => {
+					updateData({ type: newType });
+					onClose();
+				}}
+			/>
+		));
 	}
 
 	return (

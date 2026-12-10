@@ -4,17 +4,21 @@
  */
 
 import {
-	BaseControl,
+	Button,
+	CheckboxControl,
+	DropdownMenu,
+	Notice,
 	TextareaControl,
-	ToggleControl,
 } from '@wordpress/components';
-import { useRef, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 /**
  * Internal Dependencies
  */
 import Copied from '../../components/copied';
+import chevronDown from './chevron-down';
+import ImportForm from './import-form';
 
 const { navigator, lazyblocksToolsData: data } = window;
 
@@ -43,19 +47,35 @@ export default function Templates() {
 	};
 
 	const copiedTimeouts = useRef({});
+	const fieldGroupImport = useRef(null);
+	const importResult = data.field_group_import_result;
+	const importedTitle =
+		importResult?.title || __('(no title)', 'lazy-blocks');
 
-	function getDownloadJSONUrl(type = 'blocks') {
+	useEffect(() => {
+		const section = fieldGroupImport.current;
+		if (section && window.location.hash === `#${section.id}`) {
+			section.scrollIntoView();
+		}
+	}, []);
+
+	function getDownloadUrl(type = 'blocks', format = 'json') {
 		const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
-		let url = window.location.href;
+		let url = window.location.href.split('#', 1)[0];
 
 		// Add export nonce for CSRF protection
 		if (data.export_nonce) {
 			url += `&lazyblocks_export_nonce=${data.export_nonce}`;
 		}
 
+		if (format === 'zip') {
+			url += '&lazyblocks_export_format=zip';
+		}
+
 		data[type].forEach((item) => {
 			if (!disabledStates[`disabled${typeLabel}`][item.data.id]) {
-				url += `&lazyblocks_export_${type}[]=${item.data.id}`;
+				const key = item.data.file_backed ? 'files' : type;
+				url += `&lazyblocks_export_${key}[]=${encodeURIComponent(item.data.id)}`;
 			}
 		});
 
@@ -111,123 +131,100 @@ export default function Templates() {
 
 	function renderExportContent(type = 'blocks') {
 		const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
-		const nothingSelected =
-			Object.keys(disabledStates[`disabled${typeLabel}`]).length ===
-			data[type].length;
+		const disabledCount = Object.keys(
+			disabledStates[`disabled${typeLabel}`]
+		).length;
+		const nothingSelected = disabledCount === data[type].length;
+		const exportError = data[type].find(
+			(item) =>
+				item.export_error &&
+				!disabledStates[`disabled${typeLabel}`][item.data.id]
+		)?.export_error;
 
 		return (
 			<>
-				<div className="lzb-export-select-items">
-					<BaseControl>
-						<ToggleControl
+				<fieldset className="lzb-export-selection">
+					<legend className="screen-reader-text">
+						{type === 'blocks'
+							? __('Blocks to export', 'lazy-blocks')
+							: __('Templates to export', 'lazy-blocks')}
+					</legend>
+					<div className="lzb-export-select-all">
+						<CheckboxControl
 							label={__('Select all', 'lazy-blocks')}
-							checked={
-								Object.keys(
-									disabledStates[`disabled${typeLabel}`]
-								).length === 0
+							checked={disabledCount === 0}
+							indeterminate={
+								disabledCount > 0 && !nothingSelected
 							}
 							onChange={() => {
-								const newDisabled = {};
-
-								// disable all
-								if (
-									Object.keys(
-										disabledStates[`disabled${typeLabel}`]
-									).length === 0
-								) {
-									data[type].forEach((item) => {
-										newDisabled[item.data.id] = true;
-									});
-								}
-
-								if (typeLabel === 'Blocks') {
-									setDisabledBlocks(newDisabled);
-								} else if (typeLabel === 'Templates') {
-									setDisabledTemplates(newDisabled);
+								const disabled = disabledCount
+									? {}
+									: Object.fromEntries(
+											data[type].map(({ data: item }) => [
+												item.id,
+												true,
+											])
+										);
+								if (type === 'blocks') {
+									setDisabledBlocks(disabled);
+								} else {
+									setDisabledTemplates(disabled);
 								}
 							}}
 						/>
-						{data[type].map((item) => {
-							const isSelected =
-								!disabledStates[`disabled${typeLabel}`][
-									item.data.id
-								];
-
-							return (
-								<ToggleControl
-									key={item.data.id}
-									label={
-										<>
-											{type === 'blocks' ? (
-												<>
-													{item.data.icon &&
-													/^dashicons/.test(
-														item.data.icon
-													) ? (
-														<span
-															className={
-																item.data.icon
-															}
-														/>
-													) : (
-														''
-													)}
-													{item.data.icon &&
-													!/^dashicons/.test(
-														item.data.icon
-													) ? (
-														// eslint-disable-next-line react/no-danger
-														<span
-															dangerouslySetInnerHTML={{
-																__html: item
-																	.data.icon,
-															}}
-														/>
-													) : (
-														''
-													)}{' '}
-												</>
-											) : (
-												''
-											)}
-											{item.data.title}
-										</>
+					</div>
+					{data[type].map(({ data: item }) => (
+						<CheckboxControl
+							key={item.id}
+							label={
+								<>
+									{type === 'blocks' && item.icon ? (
+										/^dashicons/.test(item.icon) ? (
+											<span
+												className={`lzb-export-icon ${item.icon}`}
+												aria-hidden="true"
+											/>
+										) : (
+											<span
+												className="lzb-export-icon"
+												aria-hidden="true"
+												dangerouslySetInnerHTML={{
+													__html: item.icon,
+												}}
+											/>
+										)
+									) : null}
+									<span>
+										{item.title ||
+											__('(no title)', 'lazy-blocks')}
+									</span>
+								</>
+							}
+							checked={
+								!disabledStates[`disabled${typeLabel}`][item.id]
+							}
+							onChange={(isSelected) => {
+								const updateSelection =
+									type === 'blocks'
+										? setDisabledBlocks
+										: setDisabledTemplates;
+								updateSelection((previous) => {
+									const disabled = { ...previous };
+									if (isSelected) {
+										delete disabled[item.id];
+									} else {
+										disabled[item.id] = true;
 									}
-									checked={isSelected}
-									onChange={() => {
-										const newDisabled = {
-											// eslint-disable-next-line react/no-access-state-in-setstate
-											...disabledStates[
-												`disabled${typeLabel}`
-											],
-										};
+									return disabled;
+								});
+							}}
+						/>
+					))}
+				</fieldset>
 
-										if (
-											isSelected &&
-											!newDisabled[item.data.id]
-										) {
-											newDisabled[item.data.id] = true;
-										} else if (
-											!isSelected &&
-											typeof newDisabled[item.data.id] !==
-												'undefined'
-										) {
-											delete newDisabled[item.data.id];
-										}
-
-										if (typeLabel === 'Blocks') {
-											setDisabledBlocks(newDisabled);
-										} else if (typeLabel === 'Templates') {
-											setDisabledTemplates(newDisabled);
-										}
-									}}
-								/>
-							);
-						})}
-					</BaseControl>
-				</div>
-
-				{showStates[`show${typeLabel}PHP`] ? (
+				{showStates[`show${typeLabel}PHP`] &&
+				!exportError &&
+				!nothingSelected ? (
 					<>
 						<div className="lzb-export-textarea">
 							<TextareaControl
@@ -238,9 +235,9 @@ export default function Templates() {
 							/>
 						</div>
 						<div className="lzb-export-buttons">
-							{/* biome-ignore lint/a11y/useButtonType: intentional opt-out kept from ESLint. */}
 							<button
 								className="button"
+								type="button"
 								onClick={() => {
 									copyPHPStringCode(type);
 								}}
@@ -256,27 +253,86 @@ export default function Templates() {
 					</>
 				) : (
 					<div className="lzb-export-buttons">
-						<a
-							className="button button-primary"
-							disabled={nothingSelected}
-							href={getDownloadJSONUrl(type)}
-						>
-							{__('Export JSON', 'lazy-blocks')}
-						</a>
-						{/* biome-ignore lint/a11y/useButtonType: intentional opt-out kept from ESLint. */}
-						<button
-							className="button"
-							onClick={() => {
-								if (typeLabel === 'Blocks') {
-									setShowBlocksPHP(true);
-								} else if (typeLabel === 'Templates') {
-									setShowTemplatesPHP(true);
-								}
-							}}
-							disabled={nothingSelected}
-						>
-							{__('Generate PHP', 'lazy-blocks')}
-						</button>
+						{type === 'blocks' ? (
+							<>
+								<div className="lzb-export-split">
+									<Button
+										variant="primary"
+										__next40pxDefaultSize
+										disabled={nothingSelected}
+										href={
+											nothingSelected
+												? undefined
+												: getDownloadUrl(type, 'zip')
+										}
+									>
+										{__(
+											'Export Block (ZIP)',
+											'lazy-blocks'
+										)}
+									</Button>
+									<DropdownMenu
+										icon={chevronDown}
+										label={__(
+											'More export formats',
+											'lazy-blocks'
+										)}
+										toggleProps={{
+											variant: 'primary',
+											__next40pxDefaultSize: true,
+											disabled: nothingSelected,
+										}}
+										controls={[
+											{
+												title: __(
+													'Export JSON',
+													'lazy-blocks'
+												),
+												isDisabled: !!exportError,
+												onClick: () =>
+													window.location.assign(
+														getDownloadUrl(type)
+													),
+											},
+											{
+												title: __(
+													'Generate PHP',
+													'lazy-blocks'
+												),
+												isDisabled: !!exportError,
+												onClick: () =>
+													setShowBlocksPHP(true),
+											},
+										]}
+									/>
+								</div>
+								{exportError ? (
+									<p className="description">{exportError}</p>
+								) : null}
+							</>
+						) : (
+							<>
+								<a
+									className="button button-primary"
+									aria-disabled={nothingSelected}
+									href={
+										nothingSelected
+											? undefined
+											: getDownloadUrl(type)
+									}
+								>
+									{__('Export JSON', 'lazy-blocks')}
+								</a>
+								<button
+									type="button"
+									className="button"
+									onClick={() => setShowTemplatesPHP(true)}
+									disabled={nothingSelected}
+								>
+									{__('Generate PHP', 'lazy-blocks')}
+								</button>
+							</>
+						)}
 					</div>
 				)}
 			</>
@@ -284,93 +340,102 @@ export default function Templates() {
 	}
 
 	return (
-		<div className="metabox-holder">
-			<div className="postbox-container">
-				<div id="normal-sortables">
-					<div className="postbox-container">
-						<div className="postbox">
-							<h2 className="hndle">
-								<span>
-									{__('Export Blocks', 'lazy-blocks')}
-								</span>
-							</h2>
-							{data.blocks && data.blocks.length ? (
-								<div className="inside">
-									<p>
-										{__(
-											'Select the blocks you would like to export and then select your export method. Use the download button to export to a .json file which you can then import to another Lazy Blocks installation. Use the generate button to export to PHP code which you can place in your theme.'
-										)}
-									</p>
-
-									{renderExportContent('blocks')}
-								</div>
+		<div className="metabox-holder lzb-tools-grid">
+			{data.nonce && (
+				<div>
+					<section className="postbox">
+						<h2 className="hndle">
+							{__('Export Blocks', 'lazy-blocks')}
+						</h2>
+						<div className="inside">
+							{data.blocks.length ? (
+								renderExportContent('blocks')
 							) : (
-								<div className="inside">
-									<p>
-										{__('There are no blocks to export.')}
-									</p>
-								</div>
-							)}
-						</div>
-						{data.templates && data.templates.length ? (
-							<div className="postbox">
-								<h2 className="hndle">
-									<span>
-										{__('Export Templates', 'lazy-blocks')}
-									</span>
-								</h2>
-								<div className="inside">
-									<p>
-										{__(
-											'Select the templates you would like to export and then select your export method. Use the download button to export to a .json file which you can then import to another Lazy Blocks installation. Use the generate button to export to PHP code which you can place in your theme.'
-										)}
-									</p>
-
-									{renderExportContent('templates')}
-								</div>
-							</div>
-						) : null}
-					</div>
-					<div className="postbox-container">
-						<div className="postbox">
-							<h2 className="hndle">
-								<span>{__('Import', 'lazy-blocks')}</span>
-							</h2>
-							<div className="inside">
 								<p>
 									{__(
-										'Select the Lazy Blocks JSON file you want to import. When you click the import button below, Lazy Blocks will import the blocks.'
+										'There are no blocks to export.',
+										'lazy-blocks'
 									)}
 								</p>
-
-								<form
-									method="post"
-									encType="multipart/form-data"
-								>
-									<div className="lzb-export-select-items">
-										<input
-											type="file"
-											name="lzb_tools_import_json"
-										/>
-									</div>
-
-									<input
-										type="hidden"
-										name="lzb_tools_import_nonce"
-										value={data.nonce}
-									/>
-
-									<div className="lzb-export-buttons">
-										{/* biome-ignore lint/a11y/useButtonType: the implicit "submit" type is what posts the import form. */}
-										<button className="button button-primary">
-											{__('Import', 'lazy-blocks')}
-										</button>
-									</div>
-								</form>
-							</div>
+							)}
 						</div>
-					</div>
+					</section>
+					{data.templates.length ? (
+						<section className="postbox">
+							<h2 className="hndle">
+								{__('Export Templates', 'lazy-blocks')}
+							</h2>
+							<div className="inside">
+								{renderExportContent('templates')}
+							</div>
+						</section>
+					) : null}
 				</div>
+			)}
+			<div>
+				{data.nonce && (
+					<section
+						className="postbox"
+						aria-labelledby="lzb-import-blocks-heading"
+					>
+						<h2 className="hndle" id="lzb-import-blocks-heading">
+							{__('Import', 'lazy-blocks')}
+						</h2>
+						<div className="inside">
+							<ImportForm
+								themes={data.themes}
+								initialDestination={data.destination}
+								nonce={data.nonce}
+							/>
+						</div>
+					</section>
+				)}
+				{data.field_group_nonce && (
+					<section
+						className="postbox"
+						id="lzb-import-field-group"
+						aria-labelledby="lzb-import-field-group-heading"
+						ref={fieldGroupImport}
+					>
+						<h2
+							className="hndle"
+							id="lzb-import-field-group-heading"
+						>
+							{__('Import Field Group', 'lazy-blocks')}
+						</h2>
+						<div className="inside">
+							{importResult && (
+								<Notice
+									status={
+										importResult.error ? 'error' : 'success'
+									}
+									isDismissible={false}
+								>
+									{importResult.error || (
+										<>
+											{__(
+												'Imported field group.',
+												'lazy-blocks'
+											)}
+											{importResult.url && (
+												<>
+													{' '}
+													<a href={importResult.url}>
+														{importedTitle}
+													</a>
+												</>
+											)}
+										</>
+									)}
+								</Notice>
+							)}
+							<ImportForm
+								fieldGroup
+								nonce={data.field_group_nonce}
+							/>
+						</div>
+					</section>
+				)}
 			</div>
 		</div>
 	);

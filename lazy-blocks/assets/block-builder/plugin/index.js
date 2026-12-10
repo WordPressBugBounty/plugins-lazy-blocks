@@ -10,12 +10,15 @@ import { doAction } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import { registerPlugin } from '@wordpress/plugins';
 
+import { fileEditor, hasFileBlockSettingsChanges } from '../file-editor';
+
 export default function UpdateEditor() {
 	const {
 		isSavingPost,
 		isAutosavingPost,
 		selectedBlock,
 		selectedBlockClientId,
+		activeSidebar,
 		editorSettings,
 		editorMode,
 		blocks,
@@ -48,6 +51,8 @@ export default function UpdateEditor() {
 			isAutosavingPost: checkIsAutosavingPost(),
 			selectedBlock: getSelectedBlock(),
 			selectedBlockClientId: getSelectedBlockClientId(),
+			activeSidebar:
+				select('core/interface').getActiveComplementaryArea('core'),
 			editorSettings: getEditorSettings(),
 			editorMode: getEditorMode(),
 			blocks: getBlocks(),
@@ -59,13 +64,32 @@ export default function UpdateEditor() {
 	}, []);
 
 	const { selectBlock } = useDispatch('core/block-editor');
+	const { enableComplementaryArea } = useDispatch('core/interface');
 	const { editEntityRecord } = useDispatch('core');
 	const editorDispatch = useDispatch('core/editor');
 	const editPostDispatch = useDispatch('core/edit-post');
-	const { editPost } = editorDispatch;
+	const { editPost, lockPostSaving, lockPostAutosaving } = editorDispatch;
+
 	const switchEditorMode =
 		editorDispatch.switchEditorMode || editPostDispatch.switchEditorMode;
-	const { createErrorNotice, removeNotice } = useDispatch('core/notices');
+	const { createErrorNotice, createWarningNotice, removeNotice } =
+		useDispatch('core/notices');
+	useEffect(() => {
+		if (fileEditor) {
+			lockPostAutosaving('lazy-blocks-file');
+			if (!fileEditor.bundle.can_write) {
+				lockPostSaving('lazy-blocks-file');
+				createErrorNotice(
+					fileEditor.bundle.read_only_message ||
+						__('This block folder is read-only.', 'lazy-blocks'),
+					{
+						id: 'lazy-blocks-file-read-only',
+						isDismissible: false,
+					}
+				);
+			}
+		}
+	}, [createErrorNotice, lockPostSaving, lockPostAutosaving]);
 
 	/**
 	 * Force change gutenberg edit mode to Visual.
@@ -98,35 +122,38 @@ export default function UpdateEditor() {
 		}
 	}, [editorBlocks, postType, postId, editEntityRecord]);
 
-	/**
-	 * Always select block.
-	 */
 	useEffect(() => {
-		// if selected block, do nothing.
-		if (selectedBlock && selectedBlock.name === 'lzb-block-builder/main') {
-			wasMainBlockSelected.current = true;
-			return;
-		}
+		const showingDocumentSidebar = activeSidebar === 'edit-post/document';
+		const showingSettings =
+			showingDocumentSidebar || activeSidebar === 'edit-post/block';
+		const builder = blocks.find(
+			({ name }) => name === 'lzb-block-builder/main'
+		);
+		if (!builder) return;
 
-		// If the main block was previously selected and now nothing is selected,
-		// the user likely clicked on the post title or elsewhere.
-		// Don't auto-select in that case (iframe-safe, no DOM queries needed).
-		if (wasMainBlockSelected.current && !selectedBlockClientId) {
-			return;
+		if (selectedBlock?.name !== builder.name) {
+			if (
+				wasMainBlockSelected.current &&
+				!selectedBlockClientId &&
+				!showingSettings
+			)
+				return;
+			// A null initial position keeps focus in the code editor or content.
+			selectBlock(builder.clientId, null);
 		}
+		wasMainBlockSelected.current = true;
 
-		let selectBlockId = '';
-		blocks.forEach((thisBlock) => {
-			if (thisBlock.name === 'lzb-block-builder/main') {
-				selectBlockId = thisBlock.clientId;
-			}
-		});
-
-		if (selectBlockId) {
-			selectBlock(selectBlockId);
-			wasMainBlockSelected.current = true;
+		if (showingDocumentSidebar) {
+			enableComplementaryArea('core', 'edit-post/block');
 		}
-	}, [selectedBlock, selectedBlockClientId, blocks, selectBlock]);
+	}, [
+		activeSidebar,
+		blocks,
+		enableComplementaryArea,
+		selectedBlock,
+		selectedBlockClientId,
+		selectBlock,
+	]);
 
 	/**
 	 * Check if post meta data edited and allow to update the post.
@@ -135,6 +162,17 @@ export default function UpdateEditor() {
 	const editorRefreshTimeout = useRef(false);
 	useEffect(() => {
 		if (!blockData || !Object.keys(blockData).length) {
+			return;
+		}
+
+		if (fileEditor) {
+			if (
+				!isSavingPost &&
+				fileEditor.bundle.can_write &&
+				hasFileBlockSettingsChanges(blockData)
+			) {
+				editPost({ edited: new Date() }, { undoIgnore: true });
+			}
 			return;
 		}
 
@@ -167,7 +205,7 @@ export default function UpdateEditor() {
 		wasSavingPost.current = isSavingPost;
 		wasAutosavingPost.current = isAutosavingPost;
 
-		if (shouldUpdate) {
+		if (shouldUpdate && !fileEditor) {
 			lastSaveRequest.current += 1;
 			const saveRequest = lastSaveRequest.current;
 
@@ -179,10 +217,18 @@ export default function UpdateEditor() {
 					post_id: postId,
 				},
 			})
-				.then(() => {
+				.then((response) => {
 					// An older request must not hide the error of a newer one.
 					if (saveRequest === lastSaveRequest.current) {
 						removeNotice('lzb-update-block-data');
+						if (response?.warning) {
+							createWarningNotice(response.warning, {
+								id: 'lzb-update-block-code',
+								isDismissible: true,
+							});
+						} else {
+							removeNotice('lzb-update-block-code');
+						}
 					}
 				})
 				.catch((response) => {
@@ -203,7 +249,7 @@ export default function UpdateEditor() {
 		doAction('lzb.constructor.post-change', {
 			isSavingPost,
 			isAutosavingPost,
-			shouldUpdate,
+			shouldUpdate: shouldUpdate && !fileEditor,
 			blockData,
 			postId,
 		});
@@ -213,6 +259,7 @@ export default function UpdateEditor() {
 		postId,
 		blockData,
 		createErrorNotice,
+		createWarningNotice,
 		removeNotice,
 	]);
 

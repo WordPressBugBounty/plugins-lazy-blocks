@@ -6,7 +6,7 @@
 * Requires at least: 6.2
 * Tested up to: 7.2
 * Requires PHP: 8.3
-* Stable tag: 4.6.1
+* Stable tag: 5.0.0
 * License: GPLv2 or later
 * License URI: <http://www.gnu.org/licenses/gpl-2.0.html>
 
@@ -19,9 +19,16 @@ Easily create custom blocks and custom meta fields for Gutenberg without hard co
 
 **Developers magic wand for WordPress custom blocks.** We created [**Lazy Blocks WordPress plugin**](https://www.lazyblocks.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head), to help every developer get access to the powerful tools they need to quickly run websites based on WordPress block editor (called Gutenberg).
 
-[Official Site](https://www.lazyblocks.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head) | [Documentation](https://www.lazyblocks.com/docs/overview/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head) | [GitHub](https://github.com/nk-crew/lazy-blocks)
+[Official Site](https://www.lazyblocks.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head) | [Documentation](https://www.lazyblocks.com/docs?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head) | [GitHub](https://github.com/nk-crew/lazy-blocks)
 
-Create custom blocks visually, add controls to your blocks using drag & drop, write blocks output using HTML or PHP code. You can create custom blocks as well as custom meta fields for specific post types. Furthermore, you are able to create post templates with predefined blocks for any post type.
+Create custom blocks visually, add controls to your blocks using drag & drop, write blocks output using HTML or PHP code. You can create custom blocks as well as custom fields for posts, pages and custom post types.
+
+### ✨ New in Lazy Blocks 5
+
+* **Field groups** - Add your own fields to posts, pages and custom post types. Authors fill them in the post editor, and the values are saved as post meta
+* **Blocks as files** - Keep a block in your theme or plugin, edit it in the same builder and track it in Git
+* **New block builder** - It opens on a live preview of the block, with the settings in the sidebar as in the post editor
+* **AI agents** - Claude Code, Cursor and other agents can build blocks and field groups on your site through the WordPress [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) plugin (WordPress 6.9+), or write them as files with the [Lazy Blocks skill](https://www.lazyblocks.com/docs/ai-coding-agent-auqzs?utm_source=wordpress.org&utm_medium=readme&utm_campaign=ai_skill)
 
 ### 🚀 Easy To Start
 
@@ -36,14 +43,15 @@ This everything you need to deploy your custom block in WordPress editor:
 ### 🌟 Features
 
 * Custom blocks with output code
-* Custom blocks for posts meta fields
-* Large set of predefined controls
+* Custom fields for posts, pages and custom post types, with 18 field types
+* 20 block controls
 * Show controls in block content / inspector
 * Multiple output methods allowed
   * Custom PHP
   * Custom HTML + Handlebars
   * Template files in theme folder
-* Export / Import blocks
+* Blocks stored in the database or as files in a theme or plugin
+* Export blocks as ZIP, JSON or PHP, and import them from ZIP or JSON
 
 ### 🔥 Controls
 
@@ -64,7 +72,6 @@ To manage custom blocks attributes you need to use Controls. Lazy Blocks have a 
   * Rich Text
   * Classic Editor
   * Code Editor
-  * Inner Blocks
 * Choice
   * Select
   * Radio
@@ -75,17 +82,21 @@ To manage custom blocks attributes you need to use Controls. Lazy Blocks have a 
   * Date Time Picker
 * Layout
   * Repeater
-* Custom Controls [read our extensive documentation](https://www.lazyblocks.com/docs/examples/create-custom-control/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=custom_controls)
+* Custom Controls [read our extensive documentation](https://www.lazyblocks.com/docs/developers/custom-control-32ipn?utm_source=wordpress.org&utm_medium=readme&utm_campaign=custom_controls)
 
 ### 🏳️ Multilingual
 
-Lazy Blocks adds a new layer of compatibility for [WPML](https://wpml.org/). All text controls of custom blocks are compatible with WPML and ready for translation. [https://www.lazyblocks.com/docs/multilingual/](https://www.lazyblocks.com/docs/multilingual/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=wpml)
+Lazy Blocks adds a new layer of compatibility for [WPML](https://wpml.org/). All text controls of custom blocks are compatible with WPML and ready for translation. [https://www.lazyblocks.com/docs/wpml-uw33e](https://www.lazyblocks.com/docs/wpml-uw33e?utm_source=wordpress.org&utm_medium=readme&utm_campaign=wpml)
 
 ### 🛠 Built For Developers
 
 Lazy Blocks built by developers, for developers and gives you unlimited freedom to create custom blocks. Furthermore, there are PHP filters and actions to customize every part of your custom blocks from the backend. Possibility to use PHP and theme templates system.
 
-Every UI part should be intuitive for simple custom blocks, but if you want to create something more complex, you may be required to [read our extensive documentation](https://www.lazyblocks.com/docs/overview/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=developers).
+Every UI part should be intuitive for simple custom blocks, but if you want to create something more complex, you may be required to [read our extensive documentation](https://www.lazyblocks.com/docs?utm_source=wordpress.org&utm_medium=readme&utm_campaign=developers).
+
+See the [Lazy Blocks 5.0 integration upgrade guide](https://github.com/nk-crew/lazy-blocks/blob/master/docs/upgrade-5.0.md) for legacy hooks and block exports.
+
+**Lazy Blocks 5.0:** Use the WordPress `block_categories_all` filter to add or rename categories in the Lazy Blocks list.
 
 ### 🔥 Lazy Blocks Pro
 
@@ -98,12 +109,16 @@ Every UI part should be intuitive for simple custom blocks, but if you want to c
   * **Posts** - Search and select posts based on post type or taxonomy
   * **Taxonomy** - Search and select categories, tags and any other custom taxonomies
   * **Users** - Search and select users based on user roles
+  * **Link** - Select a link with its title and target
+  * **Token Field** - Select several values from a list of suggestions
   * **Units** - Advanced number input with possibility to select any CSS unit
   * **Message** - Display a helpful message between controls
-  * **Code Editor** - Insert code parts using editor with syntax highlighting
+
+* **Code Editor languages**
+Choose the syntax highlighting language for the Code Editor control.
 
 * **Controls Conditions**
-Conditionally display/hide controls. In order not to overload your block with a huge list of controls, you can hide some of them depending on the values of other controls.
+Works for the controls of a block and for the fields of a field group. Conditionally display/hide controls. In order not to overload your block with a huge list of controls, you can hide some of them depending on the values of other controls.
 
 * **Styles & Scripts**
 Add custom CSS and JavaScript to your blocks. Define styles for editor and frontend, and script for interactive frontend functionality. Assets are automatically loaded only when needed for optimal performance.
@@ -133,11 +148,88 @@ The manual installation method involves downloading our Lazy Blocks plugin and u
 
 ## Screenshots
 
-1. Custom block example in Block Builder UI
+1. Block builder with a live preview of the block
 2. Custom block example in WordPress editor
 3. Available block controls
+4. Custom fields from a field group in the post editor
+
+## Migrating legacy block definitions and post templates
+
+To migrate the legacy Inner Blocks control, keep the block slug and add `<InnerBlocks />` to the PHP, Handlebars, or theme template where the children should appear. Then remove the old control. Move any logic that reads the old PHP attribute or passes its value to a Handlebars helper by hand. Carry over any label and wrapper CSS you need. WordPress stores the nested blocks in the post, so you can keep the existing post content.
+
+For the initial blocks of new posts, export the legacy template and use its `blocks` as the WordPress `template` argument. Keep `template_lock` and any required `custom-fields` support. Set these arguments through `register_post_type_args` for an existing post type or in your own `register_post_type()` call. Copy the exported blocks in order, including their attributes and nesting. On a staging site, disable the legacy definition and check the initial blocks and editing restrictions on a new post before updating the live site. For a page layout in a block theme, use the Site Editor.
+
+## Upgrade Notice
+
+= 5.0.0 =
+
+Major release. Back up your site first. If your Handlebars code uses truncate, or your theme or plugins have custom code for Lazy Blocks, test on a staging copy. In Lazy Blocks Pro, editing Pro settings needs an active license. Your blocks keep working without one.
 
 ## Changelog
+
+**[See the full, up-to-date changelog](https://www.lazyblocks.com/docs/updates?utm_source=wordpress.org&utm_medium=readme&utm_campaign=changelog)**
+
+= 5.0.0 - Dec 10, 2026 =
+
+* added field groups: your own fields for posts, pages and custom post types, without a block. Authors fill them in the post editor, and each value is saved in post meta. [Add custom fields to posts](https://www.lazyblocks.com/docs/create-field-group-lrdwv)
+* added blocks stored as files in your theme or plugin. The **Blocks** list shows them next to the blocks of your site, and you edit them in the same block builder. You can move a block to your theme, and the pages that use it keep it. [Where blocks are stored](https://www.lazyblocks.com/docs/block-storage-32nn1)
+* added ZIP export with the settings and the code of each block as separate files. When you import it, you choose between your site and your theme. JSON files from version 4 still import. [Export and import](https://www.lazyblocks.com/docs/export-import-9u7sf)
+* added more tools for AI agents on WordPress 6.9+, which connect through the official MCP Adapter plugin: find, create, preview and trash blocks, build field groups, and fill in the fields of posts. [Build blocks with an AI agent](https://www.lazyblocks.com/docs/ai-agent-build-vimjo)
+* added a skill that teaches coding agents, such as Claude Code, Cursor and Codex, to write blocks and field groups as files. [Use the Lazy Blocks skill](https://www.lazyblocks.com/docs/ai-coding-agent-auqzs)
+* added a JSON schema, so your code editor can complete and check the definition of a block. [Block definition schema](https://www.lazyblocks.com/docs/developers/definition-schema-j3igm)
+* added a "Created by AI agent" label to the **Blocks** list
+* added block builder warnings about reserved and duplicate control names, a new slug for a published block, and code that your account cannot save
+* added the `lzb/block_data_before_write` filter, which changes the settings of a block before they are saved
+* added the `lzb/include_within/allow` filter, which keeps the asset URLs of the active plugin when another copy is loaded
+* redesigned the block builder: it opens on a preview of the block, the settings are in the sidebar as in the post editor, and one **+** menu adds editor files and content controls. [The block builder](https://www.lazyblocks.com/docs/block-builder-qji33)
+* improved JSON import: the message names the block setting that is wrong, and a file with nothing to import is reported
+* changed the `truncate` Handlebars helper: it adds three dots to the text it cuts, and two braces print HTML in that text as plain text. If you pass formatted HTML to it, check how your block looks. [Handlebars helpers](https://www.lazyblocks.com/docs/handlebars-helpers-ucj5w)
+* changed controls with **Save in post meta**: the page shows the value saved in post meta, even when the block still holds an older one
+* changed JSON import: a block is not imported when an active block already uses its name, and a message says so. Before, a second block with the same name was added
+* changed the abilities that create and update blocks: saving the code of a block needs a user with the `unfiltered_html` permission. Others now get an error, where the code was left out before without a message
+* changed the `lazy-blocks/update-block` ability to run with a `POST` request over the REST API
+* changed reading block definitions at `/wp/v2/lazyblocks` in the REST API, the list and a single one: it needs a user who can edit Lazy Blocks
+* changed the REST API errors of block rendering: `400` for a wrong request, `404` for an unknown block and `500` when the block fails to render, instead of `401` for all of them
+* deprecated several hooks, functions and export keys. They still work. With `WP_DEBUG` on, PHP ones leave a message in the debug log, and JavaScript ones leave it in the browser console. [Update your code for Lazy Blocks 5](https://www.lazyblocks.com/docs/developers/update-code-5-jbfr0)
+* removed the legacy Inner Blocks control from the list of control types. Blocks that have it keep working. [Replace the Inner Blocks control](https://www.lazyblocks.com/docs/legacy-inner-blocks-control-h1kun)
+* removed **Add New** from the legacy **Templates** screens. Your templates keep working, and you can still edit, import and export them. [Move Templates to WordPress templates](https://www.lazyblocks.com/docs/legacy-templates-1bgaa)
+* security fix: Password values saved in post meta are available through the REST API only to users who can edit the post. If you saved a password this way on a public post, change it
+* fixed editing a post deleting the values of controls whose plugin is not active, such as Lazy Blocks Pro. These controls now say that their type is unavailable, in the block builder and in the post editor
+* fixed an error in the PHP code saved in the block builder breaking the rest of the page and the post editor. An error in a theme template file still stops the page
+* fixed hidden required controls preventing a post from being saved
+* fixed missing checks of optional Email, Number and Range controls that are filled in, except numbers saved in post meta
+* fixed the minimum and maximum of Number and Range controls ignoring decimals
+* fixed Color Picker: clearing the color did not clear its post meta, and colors added in the Site Editor had no slug in the block output
+* fixed blocks with a URL control crashing in the post editor on WordPress 6.2 to 6.7
+* fixed the URL control showing an "Open in new tab" option that was never saved
+* fixed Select without a placeholder for an empty value, and Radio that could not be cleared when an empty value is allowed
+* fixed a saved Checkbox option that could not be unchecked after it was removed from the choices
+* fixed Repeater closing every open row when you close one
+* fixed JSON import losing styles, scripts, post type rules and custom namespaces, and inactive blocks missing from JSON export
+* fixed PHP export changing the template code of a block
+* fixed a duplicated block losing the namespace of the original and getting an unrelated slug. The copy of `my-block` is now `my-block-2`
+* fixed the `date_i18n` Handlebars helper showing today's date for an empty value
+* fixed the `wp_get_attachment_image` Handlebars helper ignoring the alt text of images inserted from a URL
+* fixed the missing theme template message, which now names the expected file
+* fixed the **Templates** menu disappearing when every template is in the Trash, and post types with a saved template losing the title and editor
+* fixed avatars in the Testimonials preset
+* fixed Repeater and Gallery buttons that had no name for screen readers
+* **Pro:**
+* added Pro controls and conditional logic to field groups, with rules that check the categories, tags and other terms of a post
+* added Pro controls and block relationships to blocks stored as files
+* added a code example, ready to copy, to the settings of a control
+* improved Posts, Users and Token Field controls: Posts and Users suggest other choices when something is already selected, and Token Field finds choices by their label
+* improved editor loading: code highlighting loads only when a block uses the Code Editor control
+* changed license rules: Pro settings need an active license. Without one, they become read-only after 14 days, or 14 days after the license expired. A refunded or disabled license has no 14 days. Your blocks keep working on the site, and nothing is deleted. [What happens when your license is not active](https://www.lazyblocks.com/docs/license-not-active-1i9tz)
+* changed Taxonomy control with object output: with nothing selected, it returns no terms. It returned terms nobody had selected before, so check blocks that rely on that
+* security fix: text that a block prints as plain text stays plain text in the previews that load with the post editor, also released in Pro 4.6.2
+* fixed Link control not saving its value to post meta
+* fixed Taxonomy and Users controls ignoring the order of the selected items, and the output of Posts, Taxonomy and Users controls when a selected item no longer exists
+* fixed blocks exported as PHP losing their relationships with other blocks
+* fixed Posts control with object output returning nothing for public posts of a type that is excluded from search
+* fixed a PHP error when a second, updated copy of Lazy Blocks Pro is loaded from a theme or plugin
+* fixed conditional logic with numbers and with Checkbox controls that allow several choices
+* fixed blocks moving into a collection when you edit that collection, and a custom namespace that could not be cleared
 
 = 4.6.1 - Nov 26, 2026 =
 
@@ -283,411 +375,5 @@ The manual installation method involves downloading our Lazy Blocks plugin and u
 * restored `lzb/block_render/allow_wrapper` filter to prevent existing user blocks from breaking, but we now deprecate this hook and display a notice to migrate to the useBlockProps attribute
 * **Pro:**
 * fixed updater caching issue that sometimes caused Forbidden errors
-
-= 4.0.0 - Jun 2, 2025 =
-
-* deprecated Templates feature. You need to migrate to the WordPress FSE theme and use Template editor natively. Learn more -> [https://wordpress.org/documentation/article/template-editor/](https://wordpress.org/documentation/article/template-editor/). Our implementation will still work for existing sites, but it is deprecated for future use.
-* improved Block Builder UI and reworked some option names and placement
-* added possibility to control the block wrapper and remove the block border from the editor <https://www.lazyblocks.com/docs/blocks-code/use-block-props/>
-* added setup wizard with predefined blocks for quick start your custom blocks <https://www.lazyblocks.com/docs/create-block/#setup-wizard>
-* added more Supports options: color, layout, shadow, spacing, dimensions, typography <https://www.lazyblocks.com/docs/create-block/#block-settings>
-* added `lzb/register_block_type_data` filter to override block registration data
-* removed `lzb/block_render/allow_wrapper` PHP filter, because user can now provide their own wrapper in block code
-* rename "Styles" to "Style Variations" to prevent collision with block custom CSS options
-* fixed saving Ghost Kit supports settings
-* fixed duplicated block IDs after duplicating 2 and more blocks at once
-* fixed URL control size in Inspector
-* fixed block render if output is '0' string
-* fixed block attribute display in the block builder preview
-* fixed render context when inside block builder preview
-* minor fixes and improvements
-* **Pro**
-* added possibility to add Styles and Scripts for your block <https://www.lazyblocks.com/docs/blocks-code/styles-scripts/>
-* added support for Posts Statuses in Posts control settings
-* added support for Meta controls in conditional logic
-* added in SEO plugins proper handling of blocks content, which does not have Editor code output but only Frontend
-* display options in posts and users controls by default when no search text added
-* removed Native Blocks Style feature in favour of use `useBlockProps` attribute
-* fixed default value in multiple Posts, Taxonomy and Users controls
-* fixed SEO plugins don't count blocks content length
-* fixed $wpdb->prepare syntax error in Maria DB
-
-= 3.8.3 - Dec 21, 2024 =
-
-* fixed XSS issue in admin blocks list page
-
-= 3.8.2 - Dec 13, 2024 =
-
-* **Pro**
-* fixed automatic plugins update. In case you can't automatically update plugin, install it manually https://www.lazyblocks.com/docs/account-and-license/download-lazy-blocks-pro-plugin/
-
-= 3.8.1 - Dec 10, 2024 =
-
-* remove experimental notice under WPML setting
-* minor changes in readme
-* **Pro**:
-* fixed block crash when conditional logic added to the control which is no longer exists
-
-= 3.8.0 - Dec 7, 2024 =
-
-* added WordPress 6.7 compatibility
-* added better error messages to block Inspector and to the editor toolbar when block has invalid required controls
-* added prompt to remove metadata from post after removing block which contains the control with Save in Meta option enabled
-* added possibility to clear the Gallery control
-* added duplicate row button to Repeater control
-* added `wp_get_attachment_image` Handlebars helper
-* added possibility to activate/deactivate blocks
-* added support for embed links to the Classic Editor control
-* added Groups for Inspector - Default, Styles and Advanced
-* added reset button to Time control
-* added Multiple option support for Checkbox control
-* improved Repeater control UI
-* improved block duplication process - add copy suffix and disabled block by default
-* improved control with Save in Meta displaying in the editor of post, which does not support custom fields
-* fixed invalid block builder render when there are no blocks registered
-* fixed offsetHeight JS error in block builder preview
-* fixed hardcoded `wp-content` string in the block builder UI: changed to wp content dir core constant
-* fixed displaying default block icon in blocks list admin UI
-* fixed saving of Repeater row addition and removal in undo/redo manager
-* fixed align class rendering in block when align attribute is disabled
-* prevent changing block post statuses - support only draft and publish
-* rename Constructor to Block Builder
-* removed advanced validation from the URL control to prevent required check fails on relative links or links to applications
-* removed the ability to use URL control within Content, since the Gutenberg no longer renders it correctly here
-* **Pro:**
-* added possibility to change block slug Namespace and register Collection
-* fixed block editor styles for Code control extension
-* migrate Pro plugin from Paddle to LemonSqueezy
-
-= 3.7.0 - May 23, 2024 =
-
-* improved Required control options - added more validation checks and better error messages
-* fixed Classic control loading in legacy Widgets screen
-* fixed Number/Range controls default value `0` when it is not selected
-* changed `lzb.editor.control.isValueValid` hook to `lzb.editor.control.validate`
-* removed Multiline option from RichText control as it is deprecated
-
-= 3.6.2 - May 1, 2024 =
-
-* added error handler to prevent block from breaking in editor when there are invalid HTML in block output
-* fixed get_meta_value_by_block method to not crash if no meta available
-
-= 3.6.1 - Mar 21, 2024 =
-
-* reverted the code for validating HTML as it does more harm than good. In the next update, we will need to add error handlers in JS instead of trying to validate HTML inside PHP.
-
-= 3.6.0 - Mar 15, 2024 =
-
-PRO plugin:
-
-* fixed decoding of WPML encoded strings in conditional logic in editor
-
-Free + PRO plugin:
-
-* added compatibility for the latest Gutenberg and WordPress 6.5
-* added error handler for invalid HTML. The block will no longer crash, it will display the error message
-* added support for new Ghost Kit extensions
-* changed Classic control to use Modal since we can no longer use the TinyMCE inside editor iframe
-* fixed styles enqueue in editor iframe
-* fixed adding default toggle/checkbox value in the new repeater row
-* fixed `react-select` styles render inside editor iframe
-* fixed `react-select` removing items by clicking on X button
-* fixed decoding of WPML encoded strings in repeater, gallery, file and image controls in editor
-* fixed displaying Navigation and Patterns in block Condition selector
-* fixed loading block control scripts in block builder when no blocks registered yet
-
-= 3.5.1 - Aug 30, 2023 =
-
-* fixed JS error in editor in block containing `<script>` tag in content when preview showed
-
-= 3.5.0 - Aug 18, 2023 =
-
-* added support for WordPress 6.3
-* all blocks now have `apiVersion` 3, which means that in the latest Gutenberg you will have an iframed page editor
-* fixed block rendering error inside core/group block
-* fixed editor error when view block preview or add a couple of reusable blocks
-* minor changes
-
-= 3.4.5 - Jul 24, 2023 =
-
-* fixed wrong template rendering in Editor after InnerBlocks component used
-
-= 3.4.4 - Jul 20, 2023 =
-
-* fixed InnerBlocks component rendering number values with `$` character
-
-= 3.4.3 - Jul 12, 2023 =
-
-PRO plugin:
-
-* fixed JS error in Posts control in editor
-
-FREE plugin:
-
-* fixed blocks rendering on Widgets screen
-* fixed default value with an empty array element of multi select
-* fixed JS error in multiple Select control in editor when null value
-
-= 3.4.2 - Jul 1, 2023 =
-
-PRO plugin:
-FREE plugin:
-
-* fixed Anchor option and ID attribute rendering in the block wrapper (Gutenberg reverted feature for automatic Anchor render in the dynamic blocks)
-
-= 3.4.1 - Jun 30, 2023 =
-
-PRO plugin:
-
-* added higher priority for block preloading feature to let 3rd-parties hook the output before preloading
-
-FREE plugin:
-
-* added defaults to user registered blocks (fixes the problem, when old registration configs fails when we add new parameters)
-* added `remove_block` method to the Blocks class to allow removing user registered blocks
-* added filter `lzb/block_render/allow_inner_blocks_wrapper`
-* added support for `className` attribute in `<InnerBlocks />` component
-* skip control assets enqueue if there are no blocks registered (fixes the JS error in editor)
-* fixed nested blocks not displaying appender button with InnerBlocks component
-
-= 3.4.0 - Jun 24, 2023 =
-
-PRO plugin:
-
-* added controls conditions based on selected block style or for a specific class name
-* added support for Term ID output in Taxonomy control
-* added `lazy-blocks.php` file as a helper when included within a theme or plugin
-* added support for Equal and Contains conditions for Units control
-* added `==class` and `!=class` condition operators
-* changed saved attribute of Taxonomy control to ID when selected Term Object
-* fixed Posts and URL controls not displaying all available post types
-
-FREE plugin:
-
-* added `<InnerBlocks />` component support. Learn more here - <https://www.lazyblocks.com/docs/blocks-code/inner-blocks/>
-  * it is required to change your block code to use `<InnerBlocks />` component if you use the InnerBlocks control
-  * the old InnerBlocks control is now marked as deprecated and will be removed in future plugin updates
-* added possibility to register Block Styles <https://developer.wordpress.org/block-editor/reference-guides/block-api/block-styles/>
-* added option for Image control to insert from URL
-* added new Supports settings - Reusable and Lock
-* added possibility to sort tags inside the Select component
-* added width support for controls in the block builder UI
-* added apiVersion 3 to blocks
-* added `include_within` method to include plugin within theme or plugin. Learn more here <https://www.lazyblocks.com/docs/examples/include-lazy-blocks-within-theme-or-plugin/#how-to-include-plugin-files>
-* added `lzb/control_value` filters. Learn more here <https://www.lazyblocks.com/docs/php-filters/lzb-control_value/>
-* added `filter_control_value` method into the Base control class for 3rd-party controls
-* added JS hook `useBlockControlProps` to use in 3rd-party controls
-* added helpful attributes to control wrappers such as `data-lazyblocks-control-name`
-* added control values filtering inside the repeater rows
-* added `Toggle all` label to Repeater control toggle
-* improved Repeater control to automatically open a newly added Row
-* improved Free block and InnerBlocks appender style in editor (Displays like in core blocks)
-* improved usage of Lazy Block's `render_callback` to prevent conflicts with Gutenberg's `render_callback`
-* improved meta controls, templates editor - use `useEntityProp` instead of `editPost`
-* improved Color Picker control:
-  * use a single toggle to open the full color palette
-  * added option to disable color palette
-  * added Alongside text option
-* moved Ghost Kit supports settings to separate panel in block builder
-* moved Edit Block icon to the block toolbar
-* changed `import_block` method to public in Tools class
-* changed bundler to `wp-scripts` - faster builds and development process
-* fixed styles loading inside the editor iframe
-* fixed block render duplicate custom CSS and anchor
-* fixed Classic Editor error in widgets editor
-* fixed block builder styles in editor with Astra theme
-* fixed JS error when `condition` field is not added in the PHP block registration
-* fixed sortable inside editor iframe
-* fixed displaying label and help in controls, where these settings are disabled
-* fixed duplicate Redux store loading inside block builder
-* removed CodeEditor component from lazyblocks Redux store (reduced editor.js file size)
-* removed `throttle-debounce` usage, use lodash instead
-* removed HTML elements from block descriptions, as it is deprecated since WordPress v6.2
-
-= 3.3.0 - Jan 4, 2023 =
-
-PRO plugin:
-
-* added support for Repeater control in the Conditional Logic
-
-FREE plugin:
-
-* added notice for invalid control name when creating block
-* fixed Preview component JS actions call after fetch complete
-* fixed displaying Date and Time pickers
-* fixed Date Time Picker displaying date in the toggle label
-
-= 3.2.1 - Dec 4, 2022 =
-
-PRO plugin:
-
-* fixed block preloading inner-blocks attribute
-* fixed displaying controls in columns
-
-FREE plugin:
-
-* added support for WPML
-* added "Edit Block" link inside the block description
-* fixed incorrect detection of the selected block to hide/show controls and preview
-* fixed displaying control label with Required mark
-* fixed margin between control and help text
-* fixed block render error when add "Hide If Not Selected" option to Inner Blocks control
-* fixed error "Render callback is not specified" when preview block with empty output code
-* fixed export block PHP closing function call
-* fixed JS error when change value of new control inside existing repeater
-* fixed Classic Editor and Repeater save attribute conflict
-* fixed debounce preview is not always reloaded after changes
-* fixed usage of deprecated action "lzb_handlebars_object"
-* fixed deprecated warning even if no deprecated hook used
-
-= 3.1.0 - Nov 16, 2022 =
-
-PRO plugin:
-
-* added block preloading feature - all blocks loaded immediately, when you open the page editor
-* added support for content analysis in Rank Math and Yoast
-* added setting to remove block frame in page editor and display it as native block
-* added Link Suggestions option to URL control (select post types to suggest links when typing)
-* added Rich Preview option to URL control (display page title and image of selected URL)
-
-FREE plugin:
-
-* added support for Blocks API v2
-* added `lzb/init` hook for developers to register blocks in PHP
-* added autoFocus to block builder control Type popup input search
-* added autoFocus to choices component when adding new choice
-* added JS filters - `lzb.components.PreviewServerCallback.allowFetch`, `lzb.constructor.code-settings.output-method`, `lzb.constructor.code-settings.output-code`, `lzb.constructor.code-settings.output-template`, `lzb.constructor.code-settings.preview`, `lzb.constructor.code-settings.additional`
-* added PHP filters - `lzb/block_defaults`, `lzb/block_data`
-* added PHP actions - `lzb/init`
-* fixed block builder control Type popup padding
-* fixed block builder code preview iframe width
-* fixed admin PHP warning when user with Editor role
-* fixed blocks conditional displaying in selected post types
-* fixed registering user blocks which don't have all control parameters
-* fixed registering block inside `init` hook
-* fixed BaseControl help with HTML generates JS errors in console
-* fixed Select control with Multiple option CSS overflow problem
-* fixed templates custom meta settings width
-* fixed control label displaying when it is empty
-* changed block configs sanitization function priority to prevent possible conflicts
-* removed URL control Reset button, use standard icon instead
-* disabled custom class name support in Free block
-* deprecated action `lzb_handlebars_object`, use `lzb/handlebars/object` instead
-
-= 3.0.0 - Nov 9, 2022 =
-
-PRO plugin:
-
-* Lazy Blocks Pro is finally released and available here - [https://www.lazyblocks.com/pro/](https://www.lazyblocks.com/pro/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=pro)
-
-FREE plugin:
-
-* a lot of code rewrites to improve stability and performance
-* added support for Image control data in the repeater title short tags
-* added possibility to save block data with html tags. Supported block description, controls labels and help fields
-* added basic styles to the Code Editor control
-* added support for "Content Only" lock in Templates
-* added support for multiple color palettes (registered in the theme and in Gutenberg itself) in the Color Picker control
-* fixed enqueue styles in FSE
-* fixed "Hide if block is not selected" option when control displayed in both placements (Inspector and Content)
-* fixed "Hide if block is not selected" option to work with inner blocks
-* fixed adding defaults to the new row in repeater
-* fixed unlocking post saving when remove locked block
-* fixed URL control styles
-* fixed icon box in admin block list ui when no icon selected
-* fixed block builder rendering when 3rd parties use the `allowed_block_types_all` hook
-* fixed widgets screen block error
-* fixed Classic Editor control in Widgets Screen
-* fixed Rest permissions check errors
-* fixed error message displaying when block preview is not rendered
-* simplified exported block configs (removed fields with default values)
-* changed `react-sortable-hoc` to `dnd-kit` - no more error messages in the console
-* removed limitation for 3 tags per block
-* removed wrapper from controls displayed inside Inspector
-* minor changes
-
-= 2.5.3 - Jan 8, 2022 =
-
-* added block inserter preview (thanks <https://github.com/nk-crew/lazy-blocks/pull/230>)
-* fixed PHP8 deprecation warning
-* fixed security issue in the code for duplicating post (thanks to the Wordfence team)
-* minor changes
-
-= 2.5.2 - Dec 6, 2021 =
-
-* added support for color slugs in the Color controls when using new FSE themes
-* added code preview in the block builder (thanks <https://github.com/nk-crew/lazy-blocks/pull/227>)
-* fixed propagating cut event in the block builder (thanks <https://github.com/nk-crew/lazy-blocks/pull/226>)
-* removed default value generated for repeaters, as it was not working correctly
-
-= 2.5.1 - Nov 5, 2021 =
-
-* added "Free Content" block in the Templates editor
-* fixed PHP warnings when migrating to v2.5.0
-
-= 2.5.0 - Nov 5, 2021 =
-
-* improved Templates editor (now you can use Gutenberg editor and insert full-featured blocks)
-* fixed `get_lzb_meta` output of array and object values
-* fixed Block Builder screen title click in WP 5.9
-* fixed long block names word wrap in export page
-* fixed Color Picker control styles in editor
-
-= 2.4.3 - Sep 27, 2021 =
-
-* changed post types list limit in the templates editor ()
-* changed minimal PHP version to 7.2
-
-= 2.4.2 - Sep 22, 2021 =
-
-* added option to use the color slug in the Color Picker control (see Output Format option)
-* fixed js errors in the widget screen
-* changed minimal WP version to 5.8
-
-= 2.4.1 - Aug 27, 2021 =
-
-* fixed 'wp-editor' deprecated error
-* fixed conflict with Widgets Gutenberg editor
-* fixed repeater sorting error
-* removed accepted list for file control Upload button since it is not working correctly in some cases
-
-= 2.4.0 - Aug 18, 2021 =
-
-* added support for WordPress 5.8
-* added a lot of UI improvements
-* added slug check in the block name before register block (fixes possible errors)
-* added placeholder color in image and gallery controls if images no more exist in media library
-* added control names autocompletion to code editor in the block builder
-* fixed multiple select control wrong height and styles
-* fixed displaying control post meta using function `get_lzb_meta` when live reload preview
-* fixed Classic Control toolbar sticky
-* fixed Date Control JS error
-* fixed long words render in control labels and descriptions
-* fixed PHP 8 deprecated error
-* fixed wrong activation hook call
-
-= 2.3.1 - Mar 19, 2021 =
-
-* added compatibility with WordPress 5.7
-* added possibility to display default meta value (without hard code, using native WordPress 5.5+ API)
-* improved date time picker styles
-* improved block builder controls rendering code
-* fixed double classes rendering in editor, when Single Output code enabled
-* minor changes
-
-= 2.3.0 - Jan 10, 2021 =
-
-* added possibility to duplicate blocks
-* added top toolbar to admin pages
-* improved Date Time picker
-  * always display TimePicker component (to let users manually set day, month and year)
-  * display only necessary parts of TimePicker component
-  * better format on button label
-* changed block builder Type selector to modal
-* fixed Classic control initialize problem in WordPress 5.6 update
-* fixed block builder disabled Update button
-* fixed block builder controls label margin
-* fixed compatibility with Amazon S3 Offload Media plugin (changed image and gallery controls image URL retrieve method)
-* minor changes
 
 Further changelog entries can be found in the [CHANGELOG.md](https://github.com/nk-crew/lazy-blocks/blob/master/CHANGELOG.md) file.

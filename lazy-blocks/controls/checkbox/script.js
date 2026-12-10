@@ -10,7 +10,7 @@ import {
 	ToggleControl,
 } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
@@ -18,6 +18,9 @@ import { __ } from '@wordpress/i18n';
 import BaseControl from '../../assets/components/base-control';
 import Choices from '../../assets/components/choices';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
+import getCheckedDefault, {
+	getCheckedDefaultUpdate,
+} from '../../assets/utils/get-checked-default';
 
 /**
  * Control render in editor.
@@ -26,41 +29,47 @@ addFilter(
 	'lzb.editor.control.checkbox.render',
 	'lzb.editor',
 	(render, props) => {
-		const { choices } = props.data;
-
-		// Return null if multiple is true and no choices available.
-		if (props.data.multiple === 'true' && (!choices || !choices.length)) {
-			return null;
-		}
-
 		const val = props.getValue();
 
 		// Multiple checkbox.
 		if (props.data.multiple === 'true') {
+			const choices = Array.isArray(props.data.choices)
+				? props.data.choices
+				: [];
+			const indexMap = new Map(choices.map(({ value }, i) => [value, i]));
+			const selected = Array.isArray(val)
+				? val
+				: typeof val === 'string' && val
+					? indexMap.has(val)
+						? [val]
+						: val.split(',')
+					: [];
+			const removedChoices = [...new Set(selected)]
+				.filter((value) => !indexMap.has(value))
+				.map((value) => ({
+					value,
+					label: sprintf(
+						// translators: %s: saved value of a removed Checkbox option.
+						__('Removed option: %s', 'lazy-blocks'),
+						value
+					),
+				}));
+			const visibleChoices = [...choices, ...removedChoices];
+			if (!visibleChoices.length) return null;
+
 			return (
 				<BaseControl {...useBlockControlProps(props)}>
-					{choices.map((choice) => (
+					{visibleChoices.map((choice) => (
 						<CheckboxControl
 							key={choice.value}
 							label={choice.label}
-							checked={val.includes(choice.value)}
+							checked={selected.includes(choice.value)}
 							onChange={(checked) => {
-								const index = val.indexOf(choice.value);
-
-								// Only create new array when needed
-								const newVal =
-									checked && index === -1
-										? [...val, choice.value]
-										: [...val];
-
-								if (!checked && index !== -1) {
-									newVal.splice(index, 1);
-								}
-
-								// Create index map once for more efficient sorting
-								const indexMap = new Map(
-									choices.map((c, i) => [c.value, i])
-								);
+								const newVal = checked
+									? [...new Set([...selected, choice.value])]
+									: selected.filter(
+											(value) => value !== choice.value
+										);
 
 								newVal.sort((a, b) => {
 									const indexA = indexMap.get(a) ?? 0;
@@ -101,7 +110,15 @@ function validate(validationData, value, data) {
 	if (!value || (data.multiple === 'true' && !value.length)) {
 		return {
 			valid: false,
-			message: 'Please tick this box if you want to proceed.',
+			message:
+				data.type === 'toggle'
+					? __('Please turn on this toggle.', 'lazy-blocks')
+					: data.multiple === 'true'
+						? __(
+								'Please select at least one option.',
+								'lazy-blocks'
+							)
+						: __('Please check this box.', 'lazy-blocks'),
 		};
 	}
 
@@ -117,6 +134,7 @@ addFilter(
 	'lzb.constructor.control.checkbox.settings',
 	'lzb.constructor',
 	(render, props) => {
+		if (props.optionsPanel) return render;
 		const { updateData, data } = props;
 
 		return (
@@ -127,7 +145,7 @@ addFilter(
 							<div className="lzb-block-builder-controls-item-settings-choices-items">
 								<TextControl
 									placeholder={__(
-										'Alongside Text',
+										'Alongside text',
 										'lazy-blocks'
 									)}
 									value={data.alongside_text}
@@ -142,7 +160,7 @@ addFilter(
 								<CheckboxControl
 									id="lazyblocks-control-checkbox-checked"
 									label={
-										data.checked === 'true'
+										getCheckedDefault(data)
 											? __(
 													'Checked by default',
 													'lazy-blocks'
@@ -152,11 +170,11 @@ addFilter(
 													'lazy-blocks'
 												)
 									}
-									checked={data.checked === 'true'}
+									checked={getCheckedDefault(data)}
 									onChange={(value) =>
-										updateData({
-											checked: value ? 'true' : 'false',
-										})
+										updateData(
+											getCheckedDefaultUpdate(data, value)
+										)
 									}
 								/>
 							</div>
@@ -164,25 +182,20 @@ addFilter(
 					</PanelBody>
 				)}
 				<PanelBody>
-					<BaseControl
-						id="lzb-control-select-multiple"
+					<ToggleControl
 						label={__('Multiple', 'lazy-blocks')}
 						help={__(
 							'Allows you to select multiple values',
 							'lazy-blocks'
 						)}
-					>
-						<ToggleControl
-							id="lzb-control-select-multiple"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.multiple === 'true'}
-							onChange={(value) =>
-								updateData({
-									multiple: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
+						checked={data.multiple === 'true'}
+						onChange={(value) =>
+							updateData({
+								multiple: value ? 'true' : 'false',
+							})
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 				{data.multiple === 'true' && (
 					<>
@@ -195,9 +208,9 @@ addFilter(
 						<PanelBody>
 							<BaseControl
 								id="lzb-control-select-output-format"
-								label={__('Output Format', 'lazy-blocks')}
+								label={__('Output format', 'lazy-blocks')}
 								help={__(
-									'Allows you to change attribute output format',
+									'Choose what the control returns to your block template.',
 									'lazy-blocks'
 								)}
 							>
@@ -213,7 +226,7 @@ addFilter(
 										},
 										{
 											label: __(
-												'Both (Array)',
+												'Both (array)',
 												'lazy-blocks'
 											),
 											value: 'array',

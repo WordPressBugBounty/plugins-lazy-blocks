@@ -24,13 +24,19 @@ import useBlockControlProps from '../../assets/hooks/use-block-control-props';
  */
 addFilter('lzb.editor.control.select.render', 'lzb.editor', (render, props) => {
 	let { choices } = props.data;
+	const value = props.getValue();
+	const multiple = props.data.multiple === 'true';
+	const allowNull = props.data.allow_null === 'true';
 
-	// allow null.
-	if (props.data.allow_null && props.data.allow_null === 'true') {
+	if (
+		(allowNull || (!multiple && value === '')) &&
+		!choices.some((choice) => choice.value === '')
+	) {
 		choices = [
 			{
 				value: '',
 				label: __('-- Select --', 'lazy-blocks'),
+				disabled: !allowNull,
 			},
 			...choices,
 		];
@@ -41,8 +47,8 @@ addFilter('lzb.editor.control.select.render', 'lzb.editor', (render, props) => {
 			<SelectControl
 				label={props.data.label}
 				options={choices}
-				multiple={props.data.multiple === 'true'}
-				value={props.getValue()}
+				multiple={multiple}
+				value={value}
 				onChange={(val) => {
 					props.onChange(val);
 				}}
@@ -68,7 +74,7 @@ function validate(validationData, value, data) {
 	if (!value || (data.multiple === 'true' && !value.length)) {
 		return {
 			valid: false,
-			message: 'Please select an item in the list.',
+			message: __('Please select an item in the list.', 'lazy-blocks'),
 		};
 	}
 
@@ -83,6 +89,7 @@ addFilter(
 	'lzb.constructor.control.select.settings',
 	'lzb.constructor',
 	(render, props) => {
+		if (props.optionsPanel) return render;
 		const { updateData, data } = props;
 		const { choices } = data;
 
@@ -95,53 +102,43 @@ addFilter(
 					/>
 				</PanelBody>
 				<PanelBody>
-					<BaseControl
-						id="lzb-control-select-allow-null"
+					<ToggleControl
 						label={__('Allow Null', 'lazy-blocks')}
 						help={__(
 							'Allows you to reset selected option value to null',
 							'lazy-blocks'
 						)}
-					>
-						<ToggleControl
-							id="lzb-control-select-allow-null"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.allow_null === 'true'}
-							onChange={(value) =>
-								updateData({
-									allow_null: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
+						checked={data.allow_null === 'true'}
+						onChange={(value) =>
+							updateData({
+								allow_null: value ? 'true' : 'false',
+							})
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 				<PanelBody>
-					<BaseControl
-						id="lzb-control-select-multiple"
+					<ToggleControl
 						label={__('Multiple', 'lazy-blocks')}
 						help={__(
 							'Allows you to select multiple values',
 							'lazy-blocks'
 						)}
-					>
-						<ToggleControl
-							id="lzb-control-select-multiple"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.multiple === 'true'}
-							onChange={(value) =>
-								updateData({
-									multiple: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
+						checked={data.multiple === 'true'}
+						onChange={(value) =>
+							updateData({
+								multiple: value ? 'true' : 'false',
+							})
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 				<PanelBody>
 					<BaseControl
 						id="lzb-control-select-output-format"
-						label={__('Output Format', 'lazy-blocks')}
+						label={__('Output format', 'lazy-blocks')}
 						help={__(
-							'Allows you to change attribute output format',
+							'Choose what the control returns to your block template.',
 							'lazy-blocks'
 						)}
 					>
@@ -156,7 +153,7 @@ addFilter(
 									value: 'label',
 								},
 								{
-									label: __('Both (Array)', 'lazy-blocks'),
+									label: __('Both (array)', 'lazy-blocks'),
 									value: 'array',
 								},
 							]}

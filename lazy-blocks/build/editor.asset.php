@@ -10,10 +10,12 @@
 		'wp-compose',
 		'wp-core-data',
 		'wp-data',
+		'wp-deprecated',
 		'wp-element',
 		'wp-hooks',
+		'wp-html-entities',
 		'wp-i18n',
 		'wp-plugins'
 	),
-	'version' => 'd91d3125dc6745f6392f'
+	'version' => '0b0cdd2ceb1074208331'
 );

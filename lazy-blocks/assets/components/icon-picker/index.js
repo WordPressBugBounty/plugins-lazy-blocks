@@ -10,6 +10,7 @@ import {
 	Dropdown,
 	G,
 	Path,
+	SearchControl,
 	Spinner,
 	SVG,
 	TextControl,
@@ -79,7 +80,54 @@ function useIcons() {
 	return state;
 }
 
-function Icon({ svg, onClick, active }) {
+const parsedIcons = new Map();
+
+function readIcon(svg) {
+	if (!parsedIcons.has(svg)) {
+		const doc = new window.DOMParser().parseFromString(svg, 'text/html');
+
+		parsedIcons.set(
+			svg,
+			[...doc.body.querySelectorAll('*')].map((el) => [
+				el.localName,
+				Object.fromEntries(
+					[...el.attributes].map(({ name, value }) => [name, value])
+				),
+			])
+		);
+	}
+
+	return parsedIcons.get(svg);
+}
+
+// Stored field group icons pass through wp_kses, which lowercases attribute
+// names, rewrites tags and drops attributes it does not allow. A stored icon is
+// the listed one when the tags match and the listed tags hold every stored attribute.
+function isSameIcon(value, icon) {
+	if (value === icon) {
+		return true;
+	}
+
+	if (!value || !/^<svg/.test(value)) {
+		return false;
+	}
+
+	const stored = readIcon(value);
+	const listed = readIcon(icon);
+
+	return (
+		stored.length === listed.length &&
+		stored.every(
+			([tag, attributes], i) =>
+				tag === listed[i][0] &&
+				Object.keys(attributes).every(
+					(name) => attributes[name] === listed[i][1][name]
+				)
+		)
+	);
+}
+
+function Icon({ svg, onClick, active, label }) {
 	return (
 		<IconPicker.Preview
 			className={classnames(
@@ -87,6 +135,8 @@ function Icon({ svg, onClick, active }) {
 				active ? 'lazyblocks-component-icon-picker-button-active' : ''
 			)}
 			onClick={onClick}
+			ariaLabel={label}
+			pressed={active}
 			svg={svg}
 		/>
 	);
@@ -94,7 +144,10 @@ function Icon({ svg, onClick, active }) {
 
 const hiddenIconCategories = {};
 
-function CategoryToggle({ categoryName, showCategory, onToggle }) {
+function CategoryToggle({ categoryName, showCategory, onToggle, compact }) {
+	if (compact) {
+		return <div className="lzb-hybrid-icon-category">{categoryName}</div>;
+	}
 	return (
 		// Used PanelBody https://github.com/WordPress/gutenberg/blob/master/packages/components/src/panel/body.js.
 		<div
@@ -155,6 +208,7 @@ function CategoryToggle({ categoryName, showCategory, onToggle }) {
 }
 
 function IconPickerList({
+	compact,
 	value,
 	onChange,
 	search,
@@ -162,6 +216,7 @@ function IconPickerList({
 	hiddenCategories,
 	setHiddenCategories,
 }) {
+	const SearchField = compact ? SearchControl : TextControl;
 	const [limit, setLimit] = useState(ICONS_BATCH);
 	const scrollRef = useRef();
 
@@ -186,7 +241,7 @@ function IconPickerList({
 		}
 
 		const showCategory =
-			typeof hiddenCategories[categoryName] !== 'undefined'
+			!compact && typeof hiddenCategories[categoryName] !== 'undefined'
 				? hiddenCategories[categoryName]
 				: true;
 		let visibleNames = [];
@@ -228,7 +283,13 @@ function IconPickerList({
 				onScroll={maybeLoadMore}
 			>
 				<div className="lazyblocks-component-icon-picker-list-wrap">
-					<TextControl
+					<SearchField
+						className={
+							compact
+								? 'block-editor-inserter__search'
+								: undefined
+						}
+						__nextHasNoMarginBottom
 						label={__('Search Icon', 'lazy-blocks')}
 						value={search}
 						onChange={(searchVal) => {
@@ -242,6 +303,7 @@ function IconPickerList({
 						({ categoryName, showCategory, visibleNames }) => (
 							<div key={categoryName}>
 								<CategoryToggle
+									compact={compact}
 									categoryName={categoryName}
 									showCategory={showCategory}
 									onToggle={() => {
@@ -265,10 +327,12 @@ function IconPickerList({
 													{/* We need this <div> just because Tooltip don't work without it */}
 													<div>
 														<Icon
-															active={
-																icon === value
-															}
+															active={isSameIcon(
+																value,
+																icon
+															)}
 															svg={icon}
+															label={iconName}
 															onClick={() => {
 																onChange(icon);
 															}}
@@ -303,8 +367,16 @@ function IconPickerList({
  * @return {JSX} - component render.
  */
 function IconPickerDropdown(props) {
-	const { onChange, value, label, className, renderToggle, popoverProps } =
-		props;
+	const {
+		compact = false,
+		onChange,
+		value,
+		label,
+		className,
+		renderToggle,
+		popoverProps,
+		renderContent,
+	} = props;
 
 	const [search, setSearch] = useState('');
 	const [hiddenCategories, setHiddenCategories] =
@@ -317,16 +389,20 @@ function IconPickerDropdown(props) {
 			renderToggle={renderToggle}
 			popoverProps={popoverProps}
 			focusOnMount={false}
-			renderContent={() => (
-				<IconPickerList
-					value={value}
-					onChange={onChange}
-					search={search}
-					setSearch={setSearch}
-					hiddenCategories={hiddenCategories}
-					setHiddenCategories={setHiddenCategories}
-				/>
-			)}
+			renderContent={({ onClose }) => {
+				const picker = (
+					<IconPickerList
+						compact={compact}
+						value={value}
+						onChange={onChange}
+						search={search}
+						setSearch={setSearch}
+						hiddenCategories={hiddenCategories}
+						setHiddenCategories={setHiddenCategories}
+					/>
+				);
+				return renderContent ? renderContent(picker, onClose) : picker;
+			}}
 		/>
 	);
 
@@ -369,7 +445,14 @@ IconPicker.Dropdown = IconPickerDropdown;
 
 // preview icon.
 IconPicker.Preview = (props) => {
-	const { onClick, className, svg, alwaysRender = false } = props;
+	const {
+		onClick,
+		className,
+		svg,
+		ariaLabel,
+		pressed,
+		alwaysRender = false,
+	} = props;
 
 	let result = '';
 
@@ -397,6 +480,8 @@ IconPicker.Preview = (props) => {
 				}
 			}}
 			role="button"
+			aria-label={ariaLabel}
+			aria-pressed={pressed}
 			tabIndex={0}
 		>
 			{result}

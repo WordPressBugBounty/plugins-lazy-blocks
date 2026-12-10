@@ -1,10 +1,11 @@
+import OptionalSetting from '../../assets/components/control-option';
 /**
  * WordPress dependencies.
  */
 
 import { PanelBody, TextControl } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
@@ -53,7 +54,11 @@ function validate(validationData, value, data) {
 		if (value.length > limit) {
 			return {
 				valid: false,
-				message: `Please shorten this text to ${limit} characters or less (you are currently using ${value.length} characters).`,
+				message: sprintf(
+					/* translators: %s: Character limit. */
+					__('Please use at most %s characters.', 'lazy-blocks'),
+					limit
+				),
 			};
 		}
 	}
@@ -74,33 +79,51 @@ addFilter(
 
 		return (
 			<>
-				<PanelBody>
-					<TextControl
-						label={__('Placeholder', 'lazy-blocks')}
-						value={data.placeholder}
-						onChange={(value) => updateData({ placeholder: value })}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<TextControl
-						label={__('Characters Limit', 'lazy-blocks')}
-						help={__(
-							'Maximum number of characters allowed. Leave blank to no limit.',
-							'lazy-blocks'
-						)}
-						value={
-							data.characters_limit
-								? parseInt(data.characters_limit, 10)
-								: ''
-						}
-						type="number"
-						min={0}
-						max={524288}
-						onChange={(value) =>
-							updateData({ characters_limit: `${value}` })
-						}
-					/>
-				</PanelBody>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Placeholder', 'lazy-blocks')}
+					initial={{ placeholder: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Placeholder', 'lazy-blocks')}
+							value={data.placeholder}
+							onChange={(value) =>
+								updateData({ placeholder: value })
+							}
+						/>
+					</PanelBody>
+				</OptionalSetting>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Character limit', 'lazy-blocks')}
+					initial={{ characters_limit: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Character limit', 'lazy-blocks')}
+							help={__(
+								'Leave blank for no character limit.',
+								'lazy-blocks'
+							)}
+							value={
+								data.characters_limit
+									? parseInt(data.characters_limit, 10)
+									: ''
+							}
+							type="number"
+							min={0}
+							max={524288}
+							onChange={(value) =>
+								updateData({ characters_limit: `${value}` })
+							}
+						/>
+					</PanelBody>
+				</OptionalSetting>
 			</>
 		);
 	}

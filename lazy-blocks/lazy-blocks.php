@@ -2,7 +2,7 @@
 /**
  * Plugin Name:  Lazy Blocks
  * Description:  Easily create custom blocks and custom meta fields for Gutenberg without hard coding.
- * Version:      4.6.1
+ * Version:      5.0.0
  * Plugin URI:   https://www.lazyblocks.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=byline
  * Author:       Lazy Blocks Team
  * Author URI:   https://www.lazyblocks.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=byline
@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * copy included from a theme or another plugin, is not in the list below and keeps
  * loading as before.
  *
- * @see https://www.lazyblocks.com/docs/examples/include-lazy-blocks-within-theme-or-plugin/
+ * @see https://www.lazyblocks.com/docs/developers/bundle-in-theme-6zi5l
  */
 $lzb_active_plugins = (array) get_option( 'active_plugins', array() );
 
@@ -55,7 +55,7 @@ if (
 unset( $lzb_active_plugins );
 
 if ( ! defined( 'LAZY_BLOCKS_VERSION' ) ) {
-	define( 'LAZY_BLOCKS_VERSION', '4.6.1' );
+	define( 'LAZY_BLOCKS_VERSION', '5.0.0' );
 }
 
 if ( ! class_exists( 'LazyBlocks' ) ) :
@@ -132,6 +132,13 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		private $blocks;
 
 		/**
+		 * File-backed block registry.
+		 *
+		 * @var LazyBlocks_File_Blocks
+		 */
+		private $file_blocks;
+
+		/**
 		 * Templates class object.
 		 *
 		 * @var LazyBlocks_Templates
@@ -144,6 +151,13 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		 * @var LazyBlocks_Tools
 		 */
 		private $tools;
+
+		/**
+		 * Field groups registry.
+		 *
+		 * @var LazyBlocks_Field_Groups
+		 */
+		private $field_groups;
 
 		/**
 		 * LazyBlocks constructor.
@@ -178,12 +192,16 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 
 			$this->include_dependencies();
 
-			$this->icons      = new LazyBlocks_Icons();
-			$this->controls   = new LazyBlocks_Controls();
-			$this->handlebars = new LazyBlocks_Handlebars();
-			$this->blocks     = new LazyBlocks_Blocks();
-			$this->templates  = new LazyBlocks_Templates();
-			$this->tools      = new LazyBlocks_Tools();
+			$this->icons        = new LazyBlocks_Icons();
+			$this->controls     = new LazyBlocks_Controls();
+			$this->handlebars   = new LazyBlocks_Handlebars();
+			$this->blocks       = new LazyBlocks_Blocks();
+			$this->file_blocks  = new LazyBlocks_File_Blocks();
+			$this->templates    = new LazyBlocks_Templates();
+			$this->field_groups = new LazyBlocks_Field_Groups();
+			$this->tools        = new LazyBlocks_Tools( new LazyBlocks_Field_Group_Admin( $this->field_groups ) );
+
+			new LazyBlocks_Field_Group_Abilities( $this->field_groups );
 
 			add_action( 'init', array( $this, 'init_hook' ), 5 );
 		}
@@ -280,7 +298,15 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 			require_once $this->plugin_path() . '/classes/class-icons.php';
 			require_once $this->plugin_path() . '/classes/class-controls.php';
 			require_once $this->plugin_path() . '/classes/class-handlebars.php';
+			require_once $this->plugin_path() . '/classes/class-posts-rest-controller.php';
 			require_once $this->plugin_path() . '/classes/class-blocks.php';
+			require_once $this->plugin_path() . '/classes/class-field-group-controls.php';
+			require_once $this->plugin_path() . '/classes/class-field-groups.php';
+			require_once $this->plugin_path() . '/classes/class-field-group-admin.php';
+			require_once $this->plugin_path() . '/classes/class-field-group-abilities.php';
+			require_once $this->plugin_path() . '/classes/class-file-blocks.php';
+			require_once $this->plugin_path() . '/classes/class-definition-schema.php';
+			require_once $this->plugin_path() . '/classes/class-block-packages.php';
 			require_once $this->plugin_path() . '/classes/class-templates.php';
 			require_once $this->plugin_path() . '/classes/class-tools.php';
 			require_once $this->plugin_path() . '/classes/class-rest.php';
@@ -322,6 +348,15 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		}
 
 		/**
+		 * Get the file-backed block registry.
+		 *
+		 * @return LazyBlocks_File_Blocks
+		 */
+		public function file_blocks() {
+			return $this->file_blocks;
+		}
+
+		/**
 		 * Get lazyblocks templates object.
 		 */
 		public function templates() {
@@ -336,11 +371,40 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		}
 
 		/**
+		 * Get the field groups registry.
+		 *
+		 * @return LazyBlocks_Field_Groups
+		 */
+		public function field_groups() {
+			return $this->field_groups;
+		}
+
+		/**
+		 * Register a portable field group on lzb/init.
+		 *
+		 * @param array $definition Field group definition.
+		 * @return string|WP_Error
+		 */
+		public function add_field_group( $definition ) {
+			return $this->field_groups->add( $definition );
+		}
+
+		/**
 		 * Add lazyblocks block.
 		 *
 		 * @param array $data - block data.
 		 */
 		public function add_block( $data ) {
+			if ( WP_DEBUG && is_array( $data ) ) {
+				$valid = $this->file_blocks()->validate_exported_definition( $data, true );
+				if ( is_wp_error( $valid ) ) {
+					$slug    = is_string( $data['slug'] ?? null ) ? $data['slug'] : '(unknown slug)';
+					$message = sprintf( 'Lazy Blocks: Invalid definition for %1$s. %2$s', $slug, $valid->get_error_message() );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- WP_DEBUG diagnostics for PHP registrations.
+					error_log( str_replace( array( "\r", "\n" ), ' ', $message ) );
+				}
+			}
+
 			return $this->blocks()->add_block( $data );
 		}
 
@@ -368,11 +432,20 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		/**
 		 * Include plugin with theme or plugin.
 		 *
-		 * @link https://www.lazyblocks.com/docs/examples/include-lazy-blocks-within-theme-or-plugin/
+		 * @link https://www.lazyblocks.com/docs/developers/bundle-in-theme-6zi5l
 		 *
 		 * @param string $url  - url for the new root of the Lazy Blocks.
 		 */
 		public function include_within( $url ) {
+			/**
+			 * Whether an embedding request may change the plugin asset URLs.
+			 *
+			 * @param bool   $allow Whether to change the URLs.
+			 * @param string $url   Requested plugin directory URL.
+			 */
+			if ( ! apply_filters( 'lzb/include_within/allow', true, $url ) ) {
+				return;
+			}
 			// Customize the url setting to fix incorrect asset URLs.
 			add_filter(
 				'lzb/plugin_url',
@@ -431,11 +504,12 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		}
 
 		// Find control data by meta name.
-		$blocks = lazyblocks()->blocks()->get_blocks();
+		$blocks       = lazyblocks()->blocks()->get_blocks();
+		$all_controls = lazyblocks()->controls()->get_controls();
 		foreach ( $blocks as $block ) {
 			if ( isset( $block['controls'] ) && is_array( $block['controls'] ) ) {
 				foreach ( $block['controls'] as $control ) {
-					if ( $control_data || 'true' !== $control['save_in_meta'] ) {
+					if ( $control_data || 'true' !== $control['save_in_meta'] || ! isset( $all_controls[ $control['type'] ] ) ) {
 						continue;
 					}
 
