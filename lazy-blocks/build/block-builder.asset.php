@@ -10,6 +10,7 @@
 		'wp-compose',
 		'wp-core-data',
 		'wp-data',
+		'wp-date',
 		'wp-element',
 		'wp-escape-html',
 		'wp-hooks',
@@ -18,5 +19,5 @@
 		'wp-plugins',
 		'wp-rich-text'
 	),
-	'version' => '8962106ec0b6cab354e1'
+	'version' => '0db0a66532ccb01c2ea1'
 );

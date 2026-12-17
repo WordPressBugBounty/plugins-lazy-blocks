@@ -1,7 +1,12 @@
 <?php return array(
 	'dependencies' => array(
 		'wp-block-editor',
-		'wp-hooks'
+		'wp-blocks',
+		'wp-components',
+		'wp-compose',
+		'wp-element',
+		'wp-hooks',
+		'wp-i18n'
 	),
-	'version' => '14b39c6d31c3ece765d4'
+	'version' => 'b71d38365bd5817ef984'
 );

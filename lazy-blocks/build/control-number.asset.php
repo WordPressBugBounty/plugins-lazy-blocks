@@ -1,9 +1,12 @@
 <?php return array(
 	'dependencies' => array(
+		'react',
+		'react-dom',
 		'wp-components',
+		'wp-compose',
 		'wp-element',
 		'wp-hooks',
 		'wp-i18n'
 	),
-	'version' => 'ea8e009baa3f2b87e2c9'
+	'version' => 'e9f18a5a7368b277b946'
 );

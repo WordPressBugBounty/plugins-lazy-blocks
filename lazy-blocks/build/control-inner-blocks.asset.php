@@ -2,8 +2,10 @@
 	'dependencies' => array(
 		'wp-block-editor',
 		'wp-components',
+		'wp-compose',
+		'wp-element',
 		'wp-hooks',
 		'wp-i18n'
 	),
-	'version' => 'a1dbb1fc51d570be22d5'
+	'version' => '4398a8edf640b4ba0d55'
 );

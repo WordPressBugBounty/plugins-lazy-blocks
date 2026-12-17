@@ -1,10 +1,6 @@
 .post-type-lzb_field_group {
 	.editor-visual-editor > :not(.lzb-field-group-canvas),
-	.edit-post-visual-editor > :not(.lzb-field-group-canvas),
-	.editor-header .editor-document-tools__inserter-toggle,
-	.editor-header .editor-document-tools__document-overview-toggle,
-	.edit-post-header .edit-post-header-toolbar__inserter-toggle,
-	.edit-post-header .edit-post-header-toolbar__list-view-toggle {
+	.edit-post-visual-editor > :not(.lzb-field-group-canvas) {
 		display: none;
 	}
 
@@ -284,15 +280,15 @@
 .lzb-field-group-summary {
 	display: block;
 
-	.lzb-field-group-field {
-		margin-block-end: 8px;
+	> .components-notice {
+		margin: 0;
 	}
 }
 
 .lzb-field-group-field {
 	min-width: 0;
 	overflow-wrap: anywhere;
-	margin-block-end: 12px;
+	margin-block-end: 16px;
 }
 
 .lzb-field-group-value {
@@ -304,6 +300,7 @@
 
 	dd {
 		margin-inline-start: 0;
+		white-space: pre-line;
 	}
 }
 

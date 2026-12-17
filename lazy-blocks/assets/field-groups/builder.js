@@ -21,7 +21,6 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import { v4 as uuid } from 'uuid';
 import InspectorBack from '../block-builder/block/inspector-back';
-import SettingRow from '../block-builder/block/inspector-setting-row';
 import BuilderTabs from '../block-builder/block/tabs';
 import {
 	ControlAppender,
@@ -35,8 +34,9 @@ import {
 	getNewControlData,
 	markNewControl,
 } from '../block-builder/boxes/controls/control-types';
-import SortableControls from '../block-builder/boxes/controls/sortable-controls';
 import { ControlSettingsInspector } from '../block-builder/boxes/selected-control-settings';
+import SettingRow from '../components/setting-row';
+import SortableList from '../components/sortable-list';
 import {
 	check,
 	drawerRight,
@@ -312,7 +312,8 @@ function ControlList({
 			data-panel-id={panelId || undefined}
 		>
 			{controls.length > 0 && (
-				<SortableControls
+				<SortableList
+					className="lzb-block-builder-controls-items"
 					ids={controls.map(({ id }) => id)}
 					onMove={onMove}
 				>
@@ -381,7 +382,7 @@ function ControlList({
 							/>
 						</div>
 					))}
-				</SortableControls>
+				</SortableList>
 			)}
 			<ControlAppender
 				fieldGroup

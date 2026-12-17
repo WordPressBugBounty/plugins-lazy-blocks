@@ -4,6 +4,7 @@
 		'react',
 		'react-dom',
 		'wp-api-fetch',
+		'wp-blob',
 		'wp-block-editor',
 		'wp-blocks',
 		'wp-components',
@@ -15,7 +16,8 @@
 		'wp-hooks',
 		'wp-html-entities',
 		'wp-i18n',
+		'wp-keyboard-shortcuts',
 		'wp-plugins'
 	),
-	'version' => '0b0cdd2ceb1074208331'
+	'version' => 'f6d6171e9a5f31d6e3d9'
 );

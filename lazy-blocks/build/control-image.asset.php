@@ -3,10 +3,11 @@
 		'wp-blob',
 		'wp-block-editor',
 		'wp-components',
+		'wp-compose',
 		'wp-data',
 		'wp-element',
 		'wp-hooks',
 		'wp-i18n'
 	),
-	'version' => '75f6bc2a3cb837c2df6f'
+	'version' => '3cfaaba6b02b4892c289'
 );

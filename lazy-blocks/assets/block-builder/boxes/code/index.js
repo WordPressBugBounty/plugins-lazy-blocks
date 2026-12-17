@@ -224,7 +224,7 @@ export default function CustomCodeSettings(props) {
 		? [
 				{
 					name: 'frontend',
-					label: __('Theme Template', 'lazy-blocks'),
+					label: __('Theme template', 'lazy-blocks'),
 					icon: icons.wp,
 				},
 			]
@@ -253,7 +253,7 @@ export default function CustomCodeSettings(props) {
 			? [
 					{
 						name: 'content',
-						label: __('Content Controls', 'lazy-blocks'),
+						label: __('Content controls', 'lazy-blocks'),
 						icon: contentIcon,
 					},
 				]
@@ -272,7 +272,11 @@ export default function CustomCodeSettings(props) {
 			name: 'editor',
 			label: addIconToFilename(editorFile),
 			add: () => {
-				updateData({ code_single_output: false });
+				updateData({
+					code_single_output: false,
+					code_editor_html:
+						data.code_editor_html || data.code_frontend_html,
+				});
 				setTab('editor');
 			},
 		});
@@ -327,7 +331,7 @@ export default function CustomCodeSettings(props) {
 			value: 'php',
 		},
 		{
-			label: __('Theme Template', 'lazy-blocks'),
+			label: __('Theme template', 'lazy-blocks'),
 			value: 'template',
 		},
 	];

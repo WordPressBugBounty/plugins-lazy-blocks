@@ -172,7 +172,7 @@ class LazyBlocks_Admin {
 		$post_type        = 'lazyblocks';
 		$typenow          = $post_type;
 		$post_type_object = get_post_type_object( $post_type );
-		$title            = $new ? __( 'Add Theme Block', 'lazy-blocks' ) : $post_type_object->labels->edit_item;
+		$title            = $new ? __( 'Add theme block', 'lazy-blocks' ) : $post_type_object->labels->edit_item;
 		$parent_file      = 'edit.php?post_type=lazyblocks';
 		$submenu_file     = $parent_file;
 		$post             = new WP_Post(
@@ -248,6 +248,7 @@ class LazyBlocks_Admin {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Reads list filters or opens a confirmation screen.
 		$workflow = isset( $_GET['lzb_storage'] ) && is_string( $_GET['lzb_storage'] ) ? sanitize_key( wp_unslash( $_GET['lzb_storage'] ) ) : '';
 		$status   = isset( $_GET['post_status'] ) && is_string( $_GET['post_status'] ) ? sanitize_key( wp_unslash( $_GET['post_status'] ) ) : '';
+		$skipped  = isset( $_GET['skipped'] ) && is_string( $_GET['skipped'] ) ? absint( $_GET['skipped'] ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		if ( in_array( $workflow, array( 'move', 'restore', 'customize' ), true ) ) {
 			$this->storage_screen( $workflow );
@@ -255,6 +256,8 @@ class LazyBlocks_Admin {
 		}
 
 		$this->handle_list_action( $table );
+		// Keep the result of one bulk action out of the links on the screen.
+		$_SERVER['REQUEST_URI'] = remove_query_arg( 'skipped' );
 		add_screen_option(
 			'per_page',
 			array(
@@ -282,26 +285,34 @@ class LazyBlocks_Admin {
 			<h1 class="wp-heading-inline"><?php esc_html_e( 'Blocks', 'lazy-blocks' ); ?></h1>
 			<?php if ( $can_add_theme_block ) : ?>
 				<div class="lzb-list-add">
-					<a class="page-title-action" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=lazyblocks' ) ); ?>"><?php esc_html_e( 'Add Block', 'lazy-blocks' ); ?></a>
+					<a class="page-title-action" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=lazyblocks' ) ); ?>"><?php esc_html_e( 'Add block', 'lazy-blocks' ); ?></a>
 					<details class="lzb-list-menu">
 						<summary class="page-title-action" aria-label="<?php esc_attr_e( 'More ways to add blocks', 'lazy-blocks' ); ?>"><span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span></summary>
 						<div class="lzb-list-menu-panel">
-							<a href="<?php echo esc_url( $add_theme_url ); ?>"><?php esc_html_e( 'Add Theme Block…', 'lazy-blocks' ); ?></a>
+							<a href="<?php echo esc_url( $add_theme_url ); ?>"><?php esc_html_e( 'Add theme block…', 'lazy-blocks' ); ?></a>
 						</div>
 					</details>
 				</div>
 			<?php else : ?>
-				<a class="page-title-action" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=lazyblocks' ) ); ?>"><?php esc_html_e( 'Add Block', 'lazy-blocks' ); ?></a>
+				<a class="page-title-action" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=lazyblocks' ) ); ?>"><?php esc_html_e( 'Add block', 'lazy-blocks' ); ?></a>
 			<?php endif; ?>
 			<hr class="wp-header-end">
 			<?php foreach ( lazyblocks()->file_blocks()->get_issues() as $issue ) : ?>
 				<div class="notice notice-warning"><p><?php echo esc_html( $issue ); ?></p></div>
 			<?php endforeach; ?>
+			<?php if ( $skipped ) : ?>
+				<div class="notice notice-warning is-dismissible"><p>
+					<?php
+					/* translators: %s: block count. */
+					echo esc_html( sprintf( _n( '%s selected block was not changed, because its files are in a theme or plugin. This action applies only to Site blocks.', '%s selected blocks were not changed, because their files are in a theme or plugin. This action applies only to Site blocks.', $skipped, 'lazy-blocks' ), number_format_i18n( $skipped ) ) );
+					?>
+				</p></div>
+			<?php endif; ?>
 			<?php $table->views(); ?>
 			<form id="lzb-block-filters" method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>">
 				<input type="hidden" name="post_type" value="lazyblocks">
 				<input type="hidden" name="post_status" value="<?php echo esc_attr( $status ); ?>">
-				<?php $table->search_box( __( 'Search Blocks', 'lazy-blocks' ), 'lazyblocks' ); ?>
+				<?php $table->search_box( __( 'Search blocks', 'lazy-blocks' ), 'lazyblocks' ); ?>
 			</form>
 			<form id="posts-filter" method="post" action="<?php echo esc_url( remove_query_arg( 'filter_action' ) ); ?>">
 				<?php $table->display(); ?>
@@ -341,11 +352,8 @@ class LazyBlocks_Admin {
 		if ( 'export' === $action ) {
 			lazyblocks()->tools()->export_blocks_zip( $ids, $names );
 		}
-		if ( $names ) {
-			wp_die( esc_html__( 'This action applies to Site blocks. Select Site blocks and try again.', 'lazy-blocks' ), '', array( 'response' => 400 ) );
-		}
 		if ( 'activate' === $action || 'deactivate' === $action ) {
-			lazyblocks()->tools()->activate( $ids, $action );
+			lazyblocks()->tools()->activate( $ids, $action, count( $names ) );
 		}
 		foreach ( $ids as $id ) {
 			if ( ! current_user_can( 'delete_post', $id ) ) {
@@ -366,7 +374,7 @@ class LazyBlocks_Admin {
 			}
 		}
 
-		wp_safe_redirect( LazyBlocks_Blocks_List_Table::list_url() );
+		wp_safe_redirect( add_query_arg( $names ? array( 'skipped' => count( $names ) ) : array(), LazyBlocks_Blocks_List_Table::list_url() ) );
 		exit;
 	}
 
@@ -571,7 +579,7 @@ class LazyBlocks_Admin {
 	 * @return bool
 	 */
 	public static function is_plugin_post_type( $post_type ) {
-		return in_array( $post_type, array( 'lazyblocks', LazyBlocks_Field_Groups::POST_TYPE ), true );
+		return in_array( $post_type, array( 'lazyblocks', 'lazyblocks_templates', LazyBlocks_Field_Groups::POST_TYPE ), true );
 	}
 
 	/**
@@ -650,17 +658,19 @@ class LazyBlocks_Admin {
 				<img src="<?php echo $logo_url; // phpcs:ignore ?>" width="20" height="20">
 				<?php echo esc_html__( 'Lazy Blocks', 'lazy-blocks' ); ?>
 			</h2>
-			<?php
-			foreach ( $tabs as $tab ) {
-				printf(
-					'<a class="lzb-admin-toolbar-tab%s" href="%s">%s</a>',
-					! empty( $tab['is_active'] ) ? ' is-active' : '',
-					esc_url( $tab['url'] ),
-					// phpcs:ignore
-					$tab['text']
-				);
-			}
-			?>
+			<div class="lzb-admin-toolbar-tabs">
+				<?php
+				foreach ( $tabs as $tab ) {
+					printf(
+						'<a class="lzb-admin-toolbar-tab%s" href="%s">%s</a>',
+						! empty( $tab['is_active'] ) ? ' is-active' : '',
+						esc_url( $tab['url'] ),
+						// phpcs:ignore
+						$tab['text']
+					);
+				}
+				?>
+			</div>
 		</div>
 		<?php
 	}

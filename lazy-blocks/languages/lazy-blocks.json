@@ -170,25 +170,26 @@
          "No themes are available for saving blocks.": [
             ""
          ],
-         "Add Theme Block": [
+         "Add theme block": [
             ""
          ],
          "Blocks": [
             ""
          ],
-         "Add Block": [
+         "Add block": [
             ""
          ],
          "More ways to add blocks": [
             ""
          ],
-         "Add Theme Block…": [
+         "Add theme block…": [
             ""
          ],
-         "Search Blocks": [
-            ""
+         "%s selected block was not changed, because its files are in a theme or plugin. This action applies only to Site blocks.": [
+            "",
+            "%s selected blocks were not changed, because their files are in a theme or plugin. This action applies only to Site blocks."
          ],
-         "This action applies to Site blocks. Select Site blocks and try again.": [
+         "Search blocks": [
             ""
          ],
          "You are not allowed to manage this block’s storage.": [
@@ -242,7 +243,13 @@
          "The archive contains a symbolic link.": [
             ""
          ],
-         "The archive contains duplicate, unsupported or oversized files.": [
+         "The archive contains a file that does not belong to a block: %s": [
+            ""
+         ],
+         "The archive contains the same file twice: %s": [
+            ""
+         ],
+         "The unpacked files are larger than the %1$s upload limit of this site. Reading stopped at: %2$s": [
             ""
          ],
          "A source file in the archive could not be read.": [
@@ -311,10 +318,22 @@
          "Could not publish the imported block.": [
             ""
          ],
-         "Could not create the block folder. Check the theme’s permissions and existing folders.": [
+         "Could not write the block folder. Check the theme’s permissions and existing folders.": [
+            ""
+         ],
+         "The folder blocks/%1$s in the theme already has other files: %2$s. Move them out of the folder, then try again.": [
+            ""
+         ],
+         "Another block with this slug is active instead.": [
             ""
          ],
          "Site": [
+            ""
+         ],
+         "Active instead of the block with the same slug in %s.": [
+            ""
+         ],
+         "Active, but another folder has a block with the same slug.": [
             ""
          ],
          "Title": [
@@ -366,9 +385,6 @@
             ""
          ],
          "Restore Site Version…": [
-            ""
-         ],
-         "Another definition uses this name.": [
             ""
          ],
          "Inactive": [
@@ -566,7 +582,7 @@
          "Add field group": [
             ""
          ],
-         "Search Field Groups": [
+         "Search field groups": [
             ""
          ],
          "%s field group activated.": [
@@ -613,13 +629,16 @@
          "A custom field value is outside its allowed range.": [
             ""
          ],
+         "Please enter a valid email address in the field “%s”.": [
+            ""
+         ],
          "Post types": [
             ""
          ],
          "Fields": [
             ""
          ],
-         "Import Field Group": [
+         "Import field group": [
             ""
          ],
          "A field group with this ID is defined in PHP and replaces this one.": [
@@ -856,10 +875,13 @@
          "Template": [
             ""
          ],
+         "Search templates": [
+            ""
+         ],
          "Lazy Blocks post templates are deprecated. You can still edit and export your saved templates.": [
             ""
          ],
-         "Learn about WordPress post type templates": [
+         "Learn how to move to WordPress templates": [
             ""
          ],
          "Post Types": [
@@ -927,16 +949,19 @@
          "Export permission denied.": [
             ""
          ],
-         "Two selected blocks have the same name.": [
+         "Another selected block has the same slug.": [
             ""
          ],
-         "Two selected blocks would use the same folder.": [
+         "Another selected block would use the same folder.": [
             ""
          ],
          "No blocks were available for ZIP export.": [
             ""
          ],
          "Could not create the ZIP archive.": [
+            ""
+         ],
+         "Could not export the block \"%1$s\" (%2$s). %3$s": [
             ""
          ],
          "The selected file block %s is no longer available for export.": [
@@ -1071,6 +1096,9 @@
          "Update the existing group with this ID": [
             ""
          ],
+         "Import Field Group": [
+            ""
+         ],
          "Import Block": [
             ""
          ],
@@ -1110,13 +1138,13 @@
          "Imported field group.": [
             ""
          ],
-         "Style Variations": [
+         "Style variations": [
             ""
          ],
          "Supports": [
             ""
          ],
-         "Supports Ghost Kit": [
+         "Ghost Kit supports": [
             ""
          ],
          "Condition": [
@@ -1126,9 +1154,6 @@
             ""
          ],
          "Block Builder": [
-            ""
-         ],
-         "Change %1$s: %2$s": [
             ""
          ],
          "End of panel": [
@@ -1161,10 +1186,10 @@
          "Styles": [
             ""
          ],
-         "Content Controls": [
+         "Content controls": [
             ""
          ],
-         "List View": [
+         "List view": [
             ""
          ],
          "Block preview": [
@@ -1194,7 +1219,7 @@
          "Block Class": [
             ""
          ],
-         "Theme Template": [
+         "Theme template": [
             ""
          ],
          "Preview": [
@@ -1278,6 +1303,9 @@
          "Loading…": [
             ""
          ],
+         "Add field": [
+            ""
+         ],
          "Add advanced control": [
             ""
          ],
@@ -1318,21 +1346,6 @@
             ""
          ],
          "Add child control": [
-            ""
-         ],
-         "Picked up control at position %d.": [
-            ""
-         ],
-         "Position %1$d of %2$d.": [
-            ""
-         ],
-         "Outside the control list.": [
-            ""
-         ],
-         "Dropped at position %d.": [
-            ""
-         ],
-         "Control move canceled.": [
             ""
          ],
          "Most used": [
@@ -1398,19 +1411,6 @@
          "Hidden": [
             ""
          ],
-         "%d choice": [
-            "",
-            "%d choices"
-         ],
-         "Value": [
-            ""
-         ],
-         "Label": [
-            ""
-         ],
-         "Both (array)": [
-            ""
-         ],
          "Required": [
             ""
          ],
@@ -1418,9 +1418,6 @@
             ""
          ],
          "Multiple": [
-            ""
-         ],
-         "Type": [
             ""
          ],
          "Meta key": [
@@ -1435,22 +1432,16 @@
          "Placement": [
             ""
          ],
-         "Choices": [
+         "These choices are saved. Enable Multiple to edit them.": [
             ""
          ],
-         "These choices are saved. Enable Multiple to edit them.": [
+         "The format is saved. Enable Multiple to edit it.": [
             ""
          ],
          "Alongside text": [
             ""
          ],
          "Checked by default": [
-            ""
-         ],
-         "Output format": [
-            ""
-         ],
-         "The format is saved. Enable Multiple to edit it.": [
             ""
          ],
          "Default value": [
@@ -1486,6 +1477,9 @@
          "Applies to the editor canvas. The field is also shown while a block inside this block is selected.": [
             ""
          ],
+         "Label": [
+            ""
+         ],
          "Control name must include only alphanumeric characters, dashes or underscores. Example: my-control-name": [
             ""
          ],
@@ -1510,7 +1504,7 @@
          "%1$s in %2$s": [
             ""
          ],
-         "Change type: %s": [
+         "Type": [
             ""
          ],
          "25%": [
@@ -1588,16 +1582,16 @@
          "Insert custom HTML attributes with custom content.": [
             ""
          ],
-         "Ghost Kit supports": [
-            ""
-         ],
-         "Activate Ghost Kit to see these controls in the editor.": [
+         "Activate Ghost Kit to see its controls in the editor.": [
             ""
          ],
          "Editor behavior": [
             ""
          ],
          "Code": [
+            ""
+         ],
+         "Style supports use a wrapper. Add useBlockProps to the root element of your template to apply styles directly to it.": [
             ""
          ],
          "Ghost Kit": [
@@ -1609,9 +1603,6 @@
          "Separate multiple classes with spaces.": [
             ""
          ],
-         "Style supports use a wrapper. Add useBlockProps to the root element of your template to apply styles directly to it.": [
-            ""
-         ],
          "Color": [
             ""
          ],
@@ -1621,7 +1612,7 @@
          "Dimensions": [
             ""
          ],
-         "Border & Shadow": [
+         "Border & shadow": [
             ""
          ],
          "Background": [
@@ -1738,7 +1729,7 @@
          "Duotone": [
             ""
          ],
-         "Sticky Position": [
+         "Sticky position": [
             ""
          ],
          "Switch layout types": [
@@ -1765,7 +1756,7 @@
          "Custom content and wide widths": [
             ""
          ],
-         "HTML Anchor": [
+         "HTML anchor": [
             ""
          ],
          "Additional CSS classes": [
@@ -1846,7 +1837,7 @@
          "Custom block collections and slug namespaces are available in Lazy Blocks Pro.": [
             ""
          ],
-         "Upgrade Now": [
+         "Upgrade now": [
             ""
          ],
          "Reorder choice": [
@@ -1855,10 +1846,47 @@
          "Remove choice": [
             ""
          ],
-         "+ Add Choice": [
+         "Value": [
+            ""
+         ],
+         "Choices": [
+            ""
+         ],
+         "Add choice": [
             ""
          ],
          "Options & values": [
+            ""
+         ],
+         "Placeholder": [
+            ""
+         ],
+         "Character limit": [
+            ""
+         ],
+         "Leave blank for no character limit.": [
+            ""
+         ],
+         "Minimum value": [
+            ""
+         ],
+         "Maximum value": [
+            ""
+         ],
+         "Step size": [
+            ""
+         ],
+         "%d choice": [
+            "",
+            "%d choices"
+         ],
+         "Both (array)": [
+            ""
+         ],
+         "Output format": [
+            ""
+         ],
+         "What the control returns to your block template.": [
             ""
          ],
          "Copied!": [
@@ -1882,13 +1910,74 @@
          "Icon Picker": [
             ""
          ],
+         "Add image": [
+            ""
+         ],
+         "Drop an image here": [
+            ""
+         ],
+         "Remove image": [
+            ""
+         ],
+         "Add images": [
+            ""
+         ],
+         "Drop images here": [
+            ""
+         ],
+         "Add file": [
+            ""
+         ],
+         "Drop a file here": [
+            ""
+         ],
+         "Remove file": [
+            ""
+         ],
+         "Image URL": [
+            ""
+         ],
+         "Edit gallery": [
+            ""
+         ],
+         "Open Media Library": [
+            ""
+         ],
+         "Upload more images": [
+            ""
+         ],
+         "Upload": [
+            ""
+         ],
+         "Insert from URL": [
+            ""
+         ],
+         "Uploading…": [
+            ""
+         ],
+         "%d image": [
+            "",
+            "%d images"
+         ],
+         "%s, change": [
+            ""
+         ],
+         "You need permission to upload media.": [
+            ""
+         ],
+         "Media Library": [
+            ""
+         ],
+         "Replace": [
+            ""
+         ],
          "Error: Could not generate the preview.": [
             ""
          ],
          "Error loading block preview: %s": [
             ""
          ],
-         "Only a single <InnerBlocks /> component can be used per block. Multiple <InnerBlocks /> found inside block \"%s\".": [
+         "Nested blocks work only in the first <InnerBlocks /> of a block. Remove this one from the block code.": [
             ""
          ],
          "Lazy Blocks Pro adds conditional logic, panels, and post, taxonomy and user controls.": [
@@ -1906,6 +1995,24 @@
          "Learn how": [
             ""
          ],
+         "Change %1$s: %2$s": [
+            ""
+         ],
+         "Picked up item at position %d.": [
+            ""
+         ],
+         "Position %1$d of %2$d.": [
+            ""
+         ],
+         "Outside the list.": [
+            ""
+         ],
+         "Dropped at position %d.": [
+            ""
+         ],
+         "Move canceled.": [
+            ""
+         ],
          "Free Content": [
             ""
          ],
@@ -1913,9 +2020,6 @@
             ""
          ],
          "Some blocks on this page require attention before you can save.": [
-            ""
-         ],
-         "Edit Block": [
             ""
          ],
          "Validation failed. %d control requires attention.": [
@@ -1934,7 +2038,7 @@
          "Select post meta to remove:": [
             ""
          ],
-         "Remove selected Meta": [
+         "Remove selected meta": [
             ""
          ],
          "Cancel": [
@@ -2000,7 +2104,7 @@
          "Where fields appear": [
             ""
          ],
-         "Open a place to add controls and panels to it.": [
+         "Open a place to add fields and panels to it.": [
             ""
          ],
          "%d field": [
@@ -2008,9 +2112,6 @@
             "%d fields"
          ],
          "Empty": [
-            ""
-         ],
-         "Add field": [
             ""
          ],
          "Add a field to": [
@@ -2032,9 +2133,6 @@
             ""
          ],
          "No": [
-            ""
-         ],
-         "Complete this field before publishing.": [
             ""
          ],
          "Panel": [
@@ -2079,7 +2177,7 @@
          "Move control": [
             ""
          ],
-         "This control is required.": [
+         "This field is required.": [
             ""
          ],
          "Removed option: %s": [
@@ -2094,16 +2192,7 @@
          "Please check this box.": [
             ""
          ],
-         "Unchecked by default": [
-            ""
-         ],
-         "Allows you to select multiple values": [
-            ""
-         ],
-         "Choose what the control returns to your block template.": [
-            ""
-         ],
-         "Open Editor": [
+         "Open editor": [
             ""
          ],
          "Editor": [
@@ -2112,37 +2201,43 @@
          "Save": [
             ""
          ],
+         "%d%%": [
+            ""
+         ],
+         "No color": [
+            ""
+         ],
+         "Select color": [
+            ""
+         ],
          "Please choose a color.": [
             ""
          ],
-         "Displays text alongside the color indicator": [
+         "Array (color + slug)": [
             ""
          ],
-         "Color picker": [
+         "Displays text alongside the color indicator.": [
             ""
          ],
-         "Alpha Channel": [
+         "Alpha channel": [
             ""
          ],
          "Allow semi-transparent colors.": [
             ""
          ],
-         "Color Palette": [
+         "Color palette": [
             ""
          ],
-         "Display color palette with predefined colors": [
+         "Display color palette with predefined colors.": [
             ""
          ],
-         "Array (Color + Slug)": [
+         "Select date": [
             ""
          ],
-         "Select Date": [
+         "Select date and time": [
             ""
          ],
-         "Select Date and Time": [
-            ""
-         ],
-         "Select Time": [
+         "Select time": [
             ""
          ],
          "Please select a date.": [
@@ -2154,10 +2249,13 @@
          "Please select a date and time.": [
             ""
          ],
+         "Format": [
+            ""
+         ],
          "Date": [
             ""
          ],
-         "Date & Time": [
+         "Date & time": [
             ""
          ],
          "Time": [
@@ -2166,37 +2264,10 @@
          "Please enter a valid email address.": [
             ""
          ],
-         "Placeholder": [
-            ""
-         ],
-         "Character limit": [
-            ""
-         ],
-         "Leave blank for no character limit.": [
-            ""
-         ],
-         "file": [
-            ""
-         ],
-         "Remove File": [
-            ""
-         ],
          "Allowed file types": [
             ""
          ],
          "Leave empty to allow all file types.": [
-            ""
-         ],
-         "images": [
-            ""
-         ],
-         "Gallery actions": [
-            ""
-         ],
-         "Edit Gallery": [
-            ""
-         ],
-         "Clear the gallery": [
             ""
          ],
          "%d more image": [
@@ -2204,9 +2275,6 @@
             "%d more images"
          ],
          "Preview grid": [
-            ""
-         ],
-         "Preview Grid": [
             ""
          ],
          "Images which do not fit the grid are replaced with a counter. Leave the columns empty to fit the control width.": [
@@ -2219,12 +2287,6 @@
             ""
          ],
          "Rows": [
-            ""
-         ],
-         "image": [
-            ""
-         ],
-         "Remove Image": [
             ""
          ],
          "Medium": [
@@ -2242,7 +2304,7 @@
          "The Inner Blocks control has been deprecated since version 3.4.0. Use the <InnerBlocks /> component instead. A future update will remove this control.": [
             ""
          ],
-         "Read More": [
+         "Read more": [
             ""
          ],
          "Value must be greater than or equal to %s.": [
@@ -2251,31 +2313,13 @@
          "Value must be less than or equal to %s.": [
             ""
          ],
-         "Minimum value": [
-            ""
-         ],
-         "Maximum value": [
-            ""
-         ],
-         "Step size": [
-            ""
-         ],
          "No selection": [
             ""
          ],
          "Please select an option.": [
             ""
          ],
-         "Allow Null": [
-            ""
-         ],
-         "Allows you to reset selected option value to null": [
-            ""
-         ],
-         "Duplicate row": [
-            ""
-         ],
-         "Remove row": [
+         "Row options": [
             ""
          ],
          "Reorder row": [
@@ -2284,29 +2328,26 @@
          "Row {{#}}": [
             ""
          ],
-         "Repeater actions": [
+         "Collapse all": [
             ""
          ],
-         "+ Add Row": [
+         "Expand all": [
             ""
          ],
-         "Toggle all rows": [
+         "Add row": [
             ""
          ],
-         "Show Child Controls": [
+         "Show child controls": [
             ""
          ],
-         "Hide Child Controls": [
+         "Hide child controls": [
             ""
          ],
-         "Show %d Child Control": [
+         "Show %d child control": [
             "",
-            "Show %d Child Controls"
+            "Show %d child controls"
          ],
          "Row label": [
-            ""
-         ],
-         "Row Label": [
             ""
          ],
          "Example: \"My row number {{#}} with inner control {{control_name}}\"": [
@@ -2315,19 +2356,10 @@
          "Add button label": [
             ""
          ],
-         "Add Button Label": [
-            ""
-         ],
          "Minimum rows": [
             ""
          ],
-         "Minimum Rows": [
-            ""
-         ],
          "Maximum rows": [
-            ""
-         ],
-         "Maximum Rows": [
             ""
          ],
          "Row display": [
@@ -2342,13 +2374,13 @@
          "Collapsed by default": [
             ""
          ],
-         "Collapsible Rows": [
-            ""
-         ],
-         "Collapsed by Default": [
+         "Rich Text": [
             ""
          ],
          "-- Select --": [
+            ""
+         ],
+         "Type to search…": [
             ""
          ],
          "Please select an item in the list.": [
@@ -2357,19 +2389,16 @@
          "Please use at most %s characters.": [
             ""
          ],
-         "Displays text alongside the toggle": [
+         "Displays text alongside the toggle.": [
             ""
          ],
          "This control type is unavailable. Activate the plugin that provides it.": [
             ""
          ],
-         "Edit URL": [
-            ""
-         ],
          "Add URL": [
             ""
          ],
-         "URL Editor": [
+         "Edit URL": [
             ""
          ]
       }

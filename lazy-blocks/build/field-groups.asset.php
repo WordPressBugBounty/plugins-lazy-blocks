@@ -8,6 +8,7 @@
 		'wp-components',
 		'wp-compose',
 		'wp-data',
+		'wp-date',
 		'wp-edit-post',
 		'wp-editor',
 		'wp-element',
@@ -18,5 +19,5 @@
 		'wp-plugins',
 		'wp-rich-text'
 	),
-	'version' => '9830681ae0c08642193b'
+	'version' => '920f9ff40812583a287c'
 );

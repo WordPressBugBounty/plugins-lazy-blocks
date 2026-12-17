@@ -2,7 +2,12 @@
  * WordPress dependencies.
  */
 
-import { PanelBody, TextControl, ToggleControl } from '@wordpress/components';
+import {
+	PanelBody,
+	TextControl,
+	ToggleControl,
+	VisuallyHidden,
+} from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 
@@ -21,7 +26,11 @@ import getCheckedDefault, {
 addFilter('lzb.editor.control.toggle.render', 'lzb.editor', (render, props) => (
 	<BaseControl {...useBlockControlProps(props)}>
 		<ToggleControl
-			label={props.data.alongside_text}
+			label={
+				props.data.alongside_text || (
+					<VisuallyHidden>{props.data.label}</VisuallyHidden>
+				)
+			}
 			checked={!!props.getValue()}
 			onChange={props.onChange}
 		/>
@@ -43,7 +52,7 @@ addFilter(
 					<TextControl
 						label={__('Alongside text', 'lazy-blocks')}
 						help={__(
-							'Displays text alongside the toggle',
+							'Displays text alongside the toggle.',
 							'lazy-blocks'
 						)}
 						value={data.alongside_text}
